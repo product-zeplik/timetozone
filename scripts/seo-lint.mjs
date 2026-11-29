@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const APP = join(ROOT, ".next", "server", "app");
 const SITE_URL = (process.env.SITE_URL || "https://timetozone.com").replace(/\/+$/, "");
+/** Never-shown duplicates and their lead (owner decision, 29 Nov 2026; written by scripts/consolidation.ts). */
+const CONSOLIDATED = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "data", "consolidation.json"), "utf8")).map;
 
 if (!existsSync(APP)) {
   console.error(`seo-lint: ${relative(ROOT, APP)} not found — run a production build first.`);
@@ -232,7 +234,10 @@ for (const file of files) {
     if (!desc) errors.push(`${path}: missing meta description`);
     if (!canonical) errors.push(`${path}: missing canonical`);
     else {
-      const expected = path === "/" ? SITE_URL : `${SITE_URL}${path}`;
+      // Owner decision of 29 Nov 2026: a never-shown duplicate pair page names the lead of its clock pair as
+      // canonical (src/data/consolidation.json); every other page is self-canonical.
+      const lead = CONSOLIDATED[path];
+      const expected = lead ? `${SITE_URL}${lead}` : path === "/" ? SITE_URL : `${SITE_URL}${path}`;
       if (canonical !== expected) errors.push(`${path}: canonical is "${canonical}", expected "${expected}"`);
     }
     if (!blocks.length) errors.push(`${path}: no JSON-LD`);

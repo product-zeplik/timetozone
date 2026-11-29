@@ -26,6 +26,7 @@ import {
   type ParsedPair,
 } from "@/engine/entities";
 import { indexedPairs, isIndexedPair, volumeFor } from "@/seo/gate";
+import { isLead } from "@/seo/consolidation";
 import { pairLabelFromSides, tLabel } from "./labels";
 import { cityLocality, placeOfSide, type Locality } from "./locality";
 
@@ -294,7 +295,8 @@ export function buildPairValue(p: ParsedPair, now: number): PairValue {
   const same = (equivalenceIndex().get(`${clockKey(from)}>${clockKey(to)}`) ?? [])
     .filter((s) => s !== p.slug)
     .map((s, i) => ({ s, i }))
-    .sort((a, b) => keeps(a.s) - keeps(b.s) || weight(a.s) - weight(b.s) || a.i - b.i)
+    // The lead of the clock pair first: the page the never-shown duplicates name as canonical (29 Nov 2026).
+    .sort((a, b) => Number(isLead(b.s)) - Number(isLead(a.s)) || keeps(a.s) - keeps(b.s) || weight(a.s) - weight(b.s) || a.i - b.i)
     .slice(0, 6)
     .map((x) => x.s);
   const equivalents = same.map((s) => {

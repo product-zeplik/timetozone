@@ -15,6 +15,7 @@ import {
   sideFor,
 } from "@/engine/entities";
 import keywordsJson from "@/data/generated/keywords.json";
+import { isConsolidated } from "@/seo/consolidation";
 
 export interface KeywordRow {
   keyword: string;
@@ -307,8 +308,10 @@ let rankedCache: string[] | null = null;
 export function rankedPairs(): string[] {
   if (rankedCache) return rankedCache;
   const indexed = indexedPairs();
-  const scored = [...indexed].map((slug) => ({ slug, v: volumeFor(`/${slug}`) }));
-  scored.sort((a, b) => b.v - a.v || a.slug.localeCompare(b.slug));
+  // At equal volume a never-shown duplicate comes after the pages that keep their own canonical, so link blocks
+  // reach for the lead first (owner decision, 29 Nov 2026; src/seo/consolidation.ts).
+  const scored = [...indexed].map((slug) => ({ slug, v: volumeFor(`/${slug}`), c: isConsolidated(slug) ? 1 : 0 }));
+  scored.sort((a, b) => b.v - a.v || a.c - b.c || a.slug.localeCompare(b.slug));
   rankedCache = scored.map((s) => s.slug);
   return rankedCache;
 }

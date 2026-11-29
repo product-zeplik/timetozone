@@ -28,10 +28,16 @@ export interface PageMetaInput {
   path: string;
   index?: boolean;
   ogTitle?: string;
+  /**
+   * The canonical, when it is not the page itself: only the never-shown duplicates of the owner decision of
+   * 29 Nov 2026 (src/seo/consolidation.ts). The page stays indexable (`index, follow`): noindex and a canonical
+   * elsewhere contradict each other (rulebook 8.2).
+   */
+  canonicalPath?: string;
 }
 
-export function pageMeta({ title: t, description, path, index = true, ogTitle }: PageMetaInput): Metadata {
-  const canonical = abs(path);
+export function pageMeta({ title: t, description, path, index = true, ogTitle, canonicalPath }: PageMetaInput): Metadata {
+  const canonical = abs(canonicalPath ?? path);
   const desc = clip(description, 155);
   const indexable = index && SITE.isProduction;
   return {

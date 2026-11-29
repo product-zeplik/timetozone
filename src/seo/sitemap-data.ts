@@ -2,6 +2,7 @@ import { SITE, abs } from "@/site";
 import { ZONES } from "@/data/zones";
 import { COUNTRIES, PLACES, REGIONS } from "@/engine/entities";
 import { dstCountries, hourPairs, indexedPairs, multiZoneEntities } from "@/seo/gate";
+import { isConsolidated } from "@/seo/consolidation";
 import { hourLabel } from "@/engine/tz";
 import { TOOL_LINKS } from "@/content/nav";
 import { contentDate, type ContentFamily } from "@/seo/content-dates";
@@ -77,7 +78,8 @@ export function sitemapEntries(id: number): SitemapEntry[] {
       return out;
     }
     case 1:
-      return [...indexedPairs()].sort().map((slug) => entry(`/${slug}`, 0.8, "pair"));
+      // Never-shown duplicates canonicalise to their lead and stay out (owner decision, 29 Nov 2026).
+      return [...indexedPairs()].filter((slug) => !isConsolidated(slug)).sort().map((slug) => entry(`/${slug}`, 0.8, "pair"));
     case 2: {
       const out: SitemapEntry[] = [];
       for (const pair of hourPairs()) {

@@ -5,6 +5,7 @@ import { staticPairs } from "@/seo/gate";
 import { buildPair } from "@/content/pair";
 import { pageMeta } from "@/seo/meta";
 import { PairView } from "@/components/PairView";
+import { consolidatedLead } from "@/seo/consolidation";
 
 export const revalidate = 86400;
 export const dynamicParams = true;
@@ -21,7 +22,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!p) return { title: "Not found" };
   if (!p.canonical) return { title: "Redirecting", robots: { index: false, follow: true } };
   const c = buildPair(p);
-  return pageMeta({ title: c.title, description: c.description, path: c.path, index: c.indexed });
+  // A never-shown duplicate names the lead of its clock pair as canonical (owner decision, 29 Nov 2026).
+  const lead = c.indexed ? consolidatedLead(c.path) : null;
+  return pageMeta({ title: c.title, description: c.description, path: c.path, index: c.indexed, canonicalPath: lead ?? undefined });
 }
 
 export default async function PairPage({ params }: Params) {
