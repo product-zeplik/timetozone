@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { buildPlace, placeAlias, resolvePlace } from "@/content/place";
 import { staticPlacePaths } from "@/seo/gate";
 import { pageMeta } from "@/seo/meta";
-import { PlaceView } from "@/components/PlaceView";
+import { PlaceView } from "@/components/PlaceClockView";
 
 export const revalidate = 86400;
 export const dynamicParams = true;

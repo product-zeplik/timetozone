@@ -6,9 +6,9 @@ import { Ad } from "./Ad";
 import { contentDate, contentDateLabel } from "@/seo/content-dates";
 import { Answer, Crumbs, Faq, JsonLd, LinkList, Updated } from "./Blocks";
 import { graph, ld } from "@/seo/meta";
-import type { MultiZoneContent, PlaceContent, ZoneContent } from "@/content/place";
+import type { MultiZoneContent, ZoneContent } from "@/content/place";
 
-function ZonesTable({
+export function ZonesTable({
   rows,
   name,
   href,
@@ -81,7 +81,7 @@ function ZonesTable({
   );
 }
 
-function FactsTable({ facts, heading }: { facts: { label: string; value: string }[]; heading: string }) {
+export function FactsTable({ facts, heading }: { facts: { label: string; value: string }[]; heading: string }) {
   return (
     <section>
       <h2>{heading}</h2>
@@ -101,7 +101,7 @@ function FactsTable({ facts, heading }: { facts: { label: string; value: string 
   );
 }
 
-function DstSection({
+export function DstSection({
   years,
   name,
   observes,
@@ -154,101 +154,6 @@ function DstSection({
         </p>
       ) : null}
     </section>
-  );
-}
-
-export function PlaceView({ c }: { c: PlaceContent }) {
-  return (
-    <>
-      <Crumbs items={c.crumbs} />
-      <h1>{c.h1}</h1>
-      <Answer text={c.answer} />
-
-      <LiveClock tz={c.names.primary} label={c.names.name} />
-
-      {c.zoneRows.length > 1 ? (
-        <ZonesTable rows={c.zoneRows} name={c.names.name} href={c.multiZoneHref} />
-      ) : null}
-
-      <section>
-        <h2>Convert {c.names.name} time</h2>
-        <Converter initial={c.converterSides} heading={`Convert ${c.names.name} time`} />
-      </section>
-
-      <Ad slot="place-1" lazy={false} />
-
-      <FactsTable facts={c.zoneFacts} heading={`Time zone of ${c.names.name}`} />
-
-      {c.compareRows.length ? (
-        <section>
-          <h2>Time difference between {c.names.name} and other cities</h2>
-          <div className="tablewrap">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th scope="col">City</th>
-                  <th scope="col">Difference</th>
-                  <th scope="col">Local time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {c.compareRows.map((r) => (
-                  <tr key={r.label}>
-                    <th scope="row">
-                      <Link href={r.href} prefetch={false}>
-                        {r.label}
-                      </Link>
-                    </th>
-                    <td>{r.diffText}</td>
-                    <td className="t">
-                      <LiveTime tz={r.tz} withDay />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
-
-      <DstSection
-        years={c.dstYears}
-        name={c.names.name}
-        observes={c.observesDst}
-        offsetFallback={c.zoneFacts.find((f) => f.label === "UTC offset")?.value ?? "the same offset"}
-        dstHref={c.dstHref}
-        lead={c.dstLead}
-      />
-
-      <Ad slot="place-2" />
-
-      <Faq items={c.faqs} heading={`${c.names.name} time FAQ`} id="faq" />
-
-      {c.children.map((g) => (
-        <section key={g.heading}>
-          <h2>{g.heading}</h2>
-          <LinkList items={g.items} cols tight />
-        </section>
-      ))}
-
-      <Updated date={contentDateLabel("place")} />
-
-      <JsonLd
-        data={graph([
-          ld.breadcrumbs(c.crumbs),
-          ld.city({
-            name: c.names.full,
-            countryName: c.names.countryName,
-            timeZone: c.names.primary,
-            lat: c.lat,
-            lng: c.lng,
-            kind: c.jsonLdKind,
-          }),
-          ld.faqPage(c.faqs),
-          ld.webPage(c.title, c.path, c.description, contentDate("place")),
-        ])}
-      />
-    </>
   );
 }
 
