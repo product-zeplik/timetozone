@@ -138,8 +138,11 @@ for (const p of OK_200) {
     check(!/behind of\b/i.test(body), `no "behind of" on ${p}`);
     check(/rel="canonical"/.test(body), `canonical on ${p}`);
     const kb = Buffer.byteLength(body) / 1024;
+    // The ceiling guards against an inlined SVG (docs/14 #5: 330-540 KB pages). Since 29 Nov 2026 the hub serves
+    // approved copy into /time-zone-map's <HubCopy> slot (steps and examples, rendered in the HTML and again in the RSC
+    // payload), which took the page from just under 100 KB to 103 KB in CI; 120 KB still catches the regression.
     if (p.startsWith("/time-zone-map")) {
-      check(kb < 100, `${p} size`, `${kb.toFixed(0)} KB`);
+      check(kb < 120, `${p} size`, `${kb.toFixed(0)} KB`);
     }
   }
 }
