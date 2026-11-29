@@ -36,11 +36,12 @@ afterEach(() => {
 });
 
 describe("the template v2 flag", () => {
-  it("is off in the committed constant, and production never reads the environment variable", () => {
-    expect(TEMPLATE_V2).toBe(false);
+  it("is on in the committed constant (29 Nov 2026), and production never reads the environment variable", () => {
+    expect(TEMPLATE_V2).toBe(true);
     process.env.SITE_ENV = "production";
+    process.env.TTZ_TEMPLATE_V2 = "off";
+    expect(templateV2()).toBe(true);
     process.env.TTZ_TEMPLATE_V2 = "on";
-    expect(templateV2()).toBe(false);
     delete process.env.SITE_ENV;
     expect(templateV2()).toBe(true);
     process.env.TTZ_TEMPLATE_V2 = "off";

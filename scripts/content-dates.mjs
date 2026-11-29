@@ -53,7 +53,7 @@ const COMMON = [
 ];
 const TOOL = [...COMMON, "src/components/ToolPage.tsx"];
 /** Template v2 of pair and hour pages: rendered only while src/seo/template-flags.ts is on. */
-const FLAGGED = ["src/seo/template-flags.ts", "src/content/value.ts", "src/components/ValueBlocks.tsx", "src/content/locality.ts"];
+const FLAGGED = ["src/seo/template-flags.ts", "src/content/value.ts", "src/components/ValueBlocks.tsx", "src/content/locality.ts", "src/components/LocalityBlocks.tsx"];
 const PLACE = [...COMMON, "src/components/PlaceView.tsx", "src/content/place.ts"];
 
 export const FAMILIES = {
@@ -61,7 +61,7 @@ export const FAMILIES = {
   pair: [...COMMON, "src/app/[pair]/page.tsx", "src/components/PairView.tsx", "src/content/pair.ts", "src/components/Converter.tsx", ...FLAGGED],
   hour: [...COMMON, "src/app/[pair]/[hour]/page.tsx", "src/components/PairView.tsx", "src/content/pair.ts", "src/components/Converter.tsx", ...FLAGGED],
   // The place clock view and its city facts are only on /time/... pages, so a change to them dates this family alone.
-  place: [...PLACE, "src/app/time/[...place]/page.tsx", "src/components/PlaceClockView.tsx", "src/content/locality.ts"],
+  place: [...PLACE, "src/app/time/[...place]/page.tsx", "src/components/PlaceClockView.tsx", "src/content/locality.ts", "src/components/LocalityBlocks.tsx"],
   "multi-zone": [...PLACE, "src/data/zone-areas.ts", "src/app/time-zone/[place]/page.tsx"],
   zone: [...PLACE, "src/app/zones/[abbr]/page.tsx"],
   "dst-hub": [...COMMON, "src/app/daylight-saving-time/page.tsx", "src/content/dst.ts"],

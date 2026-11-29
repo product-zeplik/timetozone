@@ -39,6 +39,8 @@ import { familyName, pairLabelFromSides, regionText, tLabel, zoneNote } from "./
 import type { FaqItem, RelatedGroup } from "@/components/Blocks";
 import { templateV2 } from "@/seo/template-flags";
 import { buildHourValue, buildPairValue, type HourValue, type PairValue } from "./value";
+import { nearestCities, placeOfSide } from "./locality";
+import { COUNTRY_BY_SLUG } from "@/engine/entities";
 
 export interface PairContent {
   slug: string;
@@ -107,6 +109,10 @@ function crumbsFor(p: ParsedPair, label: string): { name: string; path: string }
     if (p.from.href) out.push({ name: tLabel(p.from), path: p.from.href });
   } else if (p.from.href) {
     out.push({ name: "Current time", path: "/world-clock" });
+    // A city or region sits under its country page, the hub that links every city of the country.
+    const parts = p.from.href.split("/").filter(Boolean);
+    const country = parts.length === 3 ? COUNTRY_BY_SLUG.get(parts[1]) : undefined;
+    if (country) out.push({ name: country.short || country.name, path: `/time/${country.slug}` });
     out.push({ name: p.from.label, path: p.from.href });
   }
   out.push({ name: label, path: `/${p.slug}` });
@@ -155,6 +161,28 @@ function meetingSentence(from: Side, to: Side, now: number, A: string, B: string
     )} ${abbrA}, which is ${fmtClock(Math.floor(c.toMin / 60), c.toMin % 60)} ${abbrB}.`;
   }
   return `${A} and ${B} are too far apart for a comfortable shared slot: one side is always outside 7 AM–10 PM. Pick a time that suits the people who need to be there live.`;
+}
+
+/** "the PST time" for a zone, "the time in Abbotsford" for a place ("the Abbotsford Time time" read badly). */
+function timeOf(side: Side, label: string): string {
+  return side.kind === "zone" ? `the ${label} time` : `the time in ${side.label}`;
+}
+
+/** Where a side's clock is used, from the data: a zone's region, a city's region and country, a country's main zone. */
+function usedText(side: Side, label: string, fam: string): string {
+  if (side.kind === "zone") return `${label} (${fam}) is used in ${regionText(side)}.`;
+  const city = placeOfSide(side);
+  if (city) {
+    const where = [city.region, city.countryName].filter((x, i, a) => x && a.indexOf(x) === i).join(", ");
+    return `${label} is the local time of ${city.name}${where ? `, ${where}` : ""}, which keeps the ${side.tz} clock.`;
+  }
+  if (side.kind === "country") {
+    const parts = (side.href ?? "").split("/").filter(Boolean);
+    const c = parts.length === 2 ? COUNTRY_BY_SLUG.get(parts[1]) : undefined;
+    if (c && c.multiZone && c.zones.length > 1) return `${label} here is the main clock of ${side.long}, ${side.tz}, one of its ${c.zones.length} IANA time zones.`;
+    return `${label} is the time across ${side.long}, which keeps the ${side.tz} clock.`;
+  }
+  return `${label} is the time in ${side.long}, which keeps the ${side.tz} clock.`;
 }
 
 function dstBulletsFor(sides: Side[], now: number): string[] {
@@ -227,11 +255,11 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
   const intro1 =
     ab.direction === "same"
       ? `${abbrTo} and ${abbrFrom} are on the same time${varies ? " at the moment" : ""}. Converting ${A} to ${B} leaves the clock unchanged: ${example}.`
-      : `${abbrTo} is ${ab.duration} ${directionWord(ab.minutes)} ${abbrFrom}${varies ? " at the moment" : ""}. To convert ${A} to ${B}, ${addSub} the ${A} time: ${example}.`;
+      : `${abbrTo} is ${ab.duration} ${directionWord(ab.minutes)} ${abbrFrom}${varies ? " at the moment" : ""}. To convert ${A} to ${B}, ${addSub} ${timeOf(from, A)}: ${example}.`;
 
   const synonyms = keywordsBySlot(path, "synonym").map((k) => k.keyword);
   const synonymTail = synonyms.length ? ` The same conversion is also searched as “${synonyms.slice(0, 2).join("” and “")}”.` : "";
-  const intro2 = `${A} (${famFrom}) is used in ${regionText(from)}. ${B} (${famTo}) is used in ${regionText(to)}.${synonymTail}`;
+  const intro2 = `${usedText(from, A, famFrom)} ${usedText(to, B, famTo)}${synonymTail}`;
 
   const rows = table24(from, to, now);
   const tableDate = fmtDate(fromWall);
@@ -240,7 +268,7 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
   howTo.push(
     ab.minutes === 0
       ? `${A} and ${B} show the same clock time, so no adjustment is needed.`
-      : `${ab.minutes > 0 ? "Add" : "Subtract"} ${ab.duration} ${ab.minutes > 0 ? "to" : "from"} the ${A} time to get ${B}.`
+      : `${ab.minutes > 0 ? "Add" : "Subtract"} ${ab.duration} ${ab.minutes > 0 ? "to" : "from"} ${timeOf(from, A)} to get ${B}.`
   );
   howTo.push(`Example: ${example}.`);
   const cross = crossMidnightExample(from, to, now);
@@ -341,15 +369,42 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
     ? Array.from({ length: 24 }, (_, h) => ({ href: `${path}/${hourLabel(h)}`, label: `${hourDisplay(h)} ${A} to ${B}` }))
     : [];
 
+  // Neighbouring cities on the same conversion (Abbotsford to BST beside Vancouver to BST and Seattle to BST): the
+  // spokes of one place hub link each other, with the city named in every anchor.
+  const nearGroups: RelatedGroup[] = [];
+  const fromCity = placeOfSide(from);
+  const toCity = placeOfSide(to);
+  if (fromCity) {
+    const items = nearestCities(fromCity, 40)
+      .map((q) => `${q.entity}-time-to-${p.toKey}`)
+      .filter((s) => s !== p.slug && isIndexedPair(s))
+      .slice(0, toCity ? 4 : 8)
+      .map((s) => ({ href: `/${s}`, label: label(s) }));
+    if (items.length) nearGroups.push({ heading: `${B} from cities near ${fromCity.name}`, items, cols: true });
+  }
+  if (toCity) {
+    const items = nearestCities(toCity, 40)
+      .map((q) => `${p.fromKey}-to-${q.entity}-time`)
+      .filter((s) => s !== p.slug && isIndexedPair(s))
+      .slice(0, fromCity ? 4 : 8)
+      .map((s) => ({ href: `/${s}`, label: label(s) }));
+    if (items.length) nearGroups.push({ heading: `${A} to cities near ${toCity.name}`, items, cols: true });
+  }
+
   const learnMore: { href: string; label: string }[] = [];
   for (const s of [from, to]) {
     if (s.href) learnMore.push({ href: s.href, label: s.kind === "zone" ? `${tLabel(s)} time zone` : `Current time in ${s.label}` });
+  }
+  for (const c of [fromCity, toCity]) {
+    const country = c ? COUNTRY_BY_SLUG.get(c.countrySlug) : undefined;
+    if (country && !learnMore.some((l) => l.href === `/time/${country.slug}`)) learnMore.push({ href: `/time/${country.slug}`, label: `Current time in ${country.short || country.name}` });
   }
 
   const related: RelatedGroup[] = [];
   if (reverseHref) {
     related.push({ heading: `Convert ${B} to ${A}`, items: [{ href: reverseHref, label: `${B} to ${A}` }], cols: true });
   }
+  related.push(...nearGroups);
   if (fromGroup.length) related.push({ heading: `Convert ${A} to other time zones`, items: fromGroup, cols: true });
   if (toGroup.length) related.push({ heading: `Convert other time zones to ${B}`, items: toGroup, cols: true });
   if (hourGroup.length) related.push({ heading: `${A} to ${B} by hour`, items: hourGroup, cols: true });

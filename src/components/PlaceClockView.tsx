@@ -8,12 +8,14 @@ import { Answer, Crumbs, Faq, JsonLd, LinkList, Updated } from "./Blocks";
 import { graph, ld } from "@/seo/meta";
 import type { PlaceContent } from "@/content/place";
 import { DstSection, FactsTable, ZonesTable } from "./PlaceView";
+import { LocalityBlocks } from "./LocalityBlocks";
+import type { Locality } from "@/content/locality";
 
 /**
  * Place clock pages, /time/{country}[/{city|region}] (docs/06 D). Kept apart from the multi-zone and zone views in
  * PlaceView.tsx so a change to this template dates only the place family (scripts/content-dates.mjs, GR-36).
  */
-export function PlaceView({ c }: { c: PlaceContent }) {
+export function PlaceView({ c, locality }: { c: PlaceContent; locality?: Locality | null }) {
   return (
     <>
       <Crumbs items={c.crumbs} />
@@ -34,6 +36,8 @@ export function PlaceView({ c }: { c: PlaceContent }) {
       <Ad slot="place-1" lazy={false} />
 
       <FactsTable facts={c.zoneFacts} heading={`Time zone of ${c.names.name}`} />
+
+      {locality ? <LocalityBlocks l={locality} history /> : null}
 
       {c.compareRows.length ? (
         <section>

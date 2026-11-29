@@ -1,4 +1,5 @@
 import { LinkList } from "./Blocks";
+import { LocalityBlocks } from "./LocalityBlocks";
 import type { HourValue, PairValue } from "@/content/value";
 
 /**
@@ -43,6 +44,11 @@ export function PairValueBlocks({ v }: { v: PairValue }) {
           </table>
         </div>
       </section>
+
+      {v.locality.map((l) => (
+        // On a pair page the neighbouring cities are linked by their own conversion in Related, not by their clocks.
+        <LocalityBlocks key={`${l.name}|${l.coords}`} l={l} links={false} />
+      ))}
 
       {v.coverage.length ? (
         <section>

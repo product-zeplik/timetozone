@@ -1,6 +1,11 @@
 /**
  * Template changes held by a Google update (engine rulebook 11.2 rules 5 and 7).
  *
+ * ON since 29 Nov 2026. The owner exempted this site from the update freeze for the remediation of the 13 Nov drop
+ * (every template lost ~99% of its impressions) and directed that every page be worked now, so the flag flipped in
+ * the commit that also made the city facts (src/content/locality.ts) part of pair and place pages; that commit moved
+ * the pair, hour and place content dates and no others. The history below is kept for the record.
+ *
  * The November 2026 core update began on 10 Nov 2026 and is still rolling out. Pair and hour pages had impressions in
  * the last 28 days, so a template change to them waits until the update has completed and seven more days have
  * passed, and when it ships it ships behind a per-site flag. The computed per-page value blocks (src/content/value.ts,
@@ -16,7 +21,7 @@
  * TTZ_TEMPLATE_V2=on|off overrides the constant only outside production (tests, local builds, previews), so both
  * states can be measured and tested before the flip.
  */
-export const TEMPLATE_V2 = false;
+export const TEMPLATE_V2 = true;
 
 /** The data-template-version the flagged template carries on its main content (the engine's repo task reads it). */
 export const TEMPLATE_V2_VERSION = "pair-v2";

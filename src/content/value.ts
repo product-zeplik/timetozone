@@ -27,6 +27,7 @@ import {
 } from "@/engine/entities";
 import { indexedPairs, isIndexedPair, volumeFor } from "@/seo/gate";
 import { pairLabelFromSides, tLabel } from "./labels";
+import { cityLocality, placeOfSide, type Locality } from "./locality";
 
 export interface LinkItem {
   href: string;
@@ -44,6 +45,8 @@ export interface PairValue {
   equivalentHeading: string | null;
   equivalentText: string | null;
   equivalents: LinkItem[];
+  /** The city facts of each city side (src/content/locality.ts): what a same-zone sibling page cannot repeat. */
+  locality: Locality[];
 }
 
 export interface HourValue {
@@ -165,7 +168,7 @@ function coverageOf(side: Side, year: number): { side: string; text: string; lin
     const zones = c.zones.length;
     const text =
       c.multiZone && zones > 1
-        ? `${c.name} has ${zones} time zones; ${label} on this page is ${tz}, the zone of ${listText(cities.map((x) => x.name), 4) || c.name}.`
+        ? `${c.name} uses ${zones} IANA time zone ids; ${label} on this page is ${tz}, the zone of ${listText(cities.map((x) => x.name), 4) || c.name}.`
         : `${c.name} has one time zone, ${tz}. The same clock is the local time in ${listText(cities.map((x) => x.name), 8) || c.name}.`;
     return { side: label, text, links: cities.map((x) => ({ href: x.href, label: `Time in ${x.name}` })) };
   }
@@ -173,7 +176,7 @@ function coverageOf(side: Side, year: number): { side: string; text: string; lin
     const c = pl.country;
     const peers = sameClockCountries(side, year, c.slug);
     const whole = !c.multiZone;
-    const text = `${side.label} is on ${tz}${whole ? `, the one time zone of all of ${c.name}` : `, one of the ${c.zones.length} time zones of ${c.name}`}.${
+    const text = `${side.label} is on ${tz}${whole ? `, the one time zone of all of ${c.name}` : `, one of the ${c.zones.length} IANA time zone ids of ${c.name}`}.${
       peers.length ? ` Every day of ${year} the same clock is also kept in ${listText(peers, 8)}.` : ""
     }`;
     return { side: label, text, links: c.slug ? [{ href: `/time/${c.slug}`, label: `Time in ${c.short || c.name}` }] : [] };
@@ -222,7 +225,8 @@ export function buildPairValue(p: ParsedPair, now: number): PairValue {
   const changes: string[] = [];
   const up = upcomingChanges(from, to, now);
   for (const c of up.slice(0, 2)) {
-    const date = fmtDate(wallOf(from, c.at), true);
+    // The local date of the side whose clocks change (the UK changes on 28 March, which is still 27 March in Vancouver).
+    const date = fmtDate(wallOf(c.sides[0].side, c.at), true);
     const who = c.sides.map((s) => `${tLabel(s.side)} clocks go ${s.forward ? "forward" : "back"} (${s.fromAbbr} to ${s.toAbbr})`).join(" and ");
     const effect =
       c.before === c.after
@@ -239,14 +243,23 @@ export function buildPairValue(p: ParsedPair, now: number): PairValue {
     changes.push(`No other change follows within 400 days of today.`);
   }
 
-  // 2. Working-hours overlap in each period of the year.
-  const periods: Period[] = diffPeriods(from, to, year);
+  // 2. Working-hours overlap in each period from the one in force today to 12 months ahead (the periods of the year
+  // already over answer nothing a reader can still plan). The two years are joined where the gap runs on across
+  // New Year.
+  const ahead = now + 365 * DAY;
+  const periods: Period[] = [];
+  for (const pp of [...diffPeriods(from, to, year), ...diffPeriods(from, to, year + 1)]) {
+    if (pp.end <= now || pp.start >= ahead) continue;
+    const last = periods[periods.length - 1];
+    if (last && last.minutes === pp.minutes && pp.start - last.end < 2 * DAY) periods[periods.length - 1] = { ...last, end: pp.end, endWall: pp.endWall, endText: pp.endText };
+    else periods.push(pp);
+  }
   const overlapRows = periods.map((pp) => {
     const mid = pp.start + Math.floor((pp.end - pp.start) / 2);
     const aA = sideAbbr(from, mid);
     const aB = sideAbbr(to, mid);
     return {
-      period: periods.length === 1 ? `All of ${year}` : `${pp.startText} – ${pp.endText}`,
+      period: periods.length === 1 ? `Every day, ${year} and ${year + 1}` : `${pp.startText} – ${pp.endText}`,
       diff: diffPhrase(pp.minutes, aA, aB),
       core: overlapText(pp.minutes, 540, 1020, aA, aB),
       extended: overlapText(pp.minutes, 480, 1200, aA, aB),
@@ -255,7 +268,13 @@ export function buildPairValue(p: ParsedPair, now: number): PairValue {
 
   // 3. Where each place side's clock is used. A zone side is described once already (intro, zone page), and the same
   // text on every pair that shares the zone would only be one more block its siblings repeat word for word.
-  const coverage = [from, to].filter((s) => s.kind !== "zone").map((s) => coverageOf(s, year));
+  // A city side's own clock is described by its locality block below, so its coverage line stays only when it adds
+  // the countries that keep the same clock all year.
+  const coverage = [from, to]
+    .filter((s) => s.kind !== "zone")
+    .map((s) => ({ s, c: coverageOf(s, year) }))
+    .filter(({ s, c }) => !placeOfSide(s) || /Every day of/.test(c.text))
+    .map(({ c }) => c);
 
   // 4. Indexed URLs that answer the identical question.
   // Within those: a country before a zone, a region and a city, a bigger city before a smaller one.
@@ -290,7 +309,7 @@ export function buildPairValue(p: ParsedPair, now: number): PairValue {
   return {
     changesHeading: `When the ${A} to ${B} difference changes next`,
     changes,
-    overlapHeading: `${A} and ${B} working-hours overlap through ${year}`,
+    overlapHeading: `${A} and ${B} working-hours overlap over the next 12 months`,
     overlapLead: "",
     overlapRows,
     coverageHeading: coverage.length === 2 ? `Where the ${A} and ${B} clocks are used` : coverage.length ? `Where the ${coverage[0].side} clock is used` : "",
@@ -298,6 +317,10 @@ export function buildPairValue(p: ParsedPair, now: number): PairValue {
     equivalentHeading: equivalents.length ? `Pages with the same ${A} to ${B} answer` : null,
     equivalentText,
     equivalents,
+    locality: [from, to]
+      .map(placeOfSide)
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .map((pl) => cityLocality(pl, now)),
   };
 }
 
