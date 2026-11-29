@@ -164,7 +164,7 @@ function coverageOf(side: Side, year: number): { side: string; text: string; lin
   const pl = placeOf(side);
   if (side.kind === "country" && pl?.country) {
     const c = pl.country;
-    const cities = citiesOn(c.primary, 8);
+    const cities = citiesOn(c.primary, 6);
     const zones = c.zones.length;
     const text =
       c.multiZone && zones > 1
@@ -295,7 +295,7 @@ export function buildPairValue(p: ParsedPair, now: number): PairValue {
     .filter((s) => s !== p.slug)
     .map((s, i) => ({ s, i }))
     .sort((a, b) => keeps(a.s) - keeps(b.s) || weight(a.s) - weight(b.s) || a.i - b.i)
-    .slice(0, 8)
+    .slice(0, 6)
     .map((x) => x.s);
   const equivalents = same.map((s) => {
     const at = s.indexOf("-to-");

@@ -185,6 +185,14 @@ function usedText(side: Side, label: string, fam: string): string {
   return `${label} is the time in ${side.long}, which keeps the ${side.tz} clock.`;
 }
 
+/** The meeting answer in one sentence, when there is a shared 9 AM–5 PM window; null otherwise. */
+function meetingFaq(from: Side, to: Side, now: number, A: string, B: string): string | null {
+  const ov = workOverlap(from, to, now);
+  if (!ov) return null;
+  const clock = (m: number) => fmtClock(Math.floor((((m % 1440) + 1440) % 1440) / 60), ((m % 60) + 60) % 60);
+  return `Any time from ${clock(ov.fromStart)} to ${clock(ov.fromEnd)} ${sideAbbr(from, now)}, the ${fmtDuration(ov.minutes)} of the 9 AM–5 PM working day that ${A} and ${B} share.`;
+}
+
 function dstBulletsFor(sides: Side[], now: number): string[] {
   return sides.map((s) => {
     const label = tLabel(s);
@@ -335,7 +343,8 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
   }
   faqs.push({
     q: `What is the best time for a meeting between ${A} and ${B}?`,
-    a: meetingText,
+    // The FAQ answer is the short form (docs/08 8.6: under 40 words); the section above gives both clocks in full.
+    a: meetingFaq(from, to, now, A, B) ?? meetingText,
   });
   for (const s of [from, to]) {
     const z = s.kind === "zone" && s.zoneSlug ? ZONE_BY_SLUG.get(s.zoneSlug) : undefined;

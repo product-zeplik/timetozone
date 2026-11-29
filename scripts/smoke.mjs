@@ -4,6 +4,8 @@
  *   node scripts/smoke.mjs [baseUrl]
  * Default base: http://127.0.0.1:3000
  */
+import { brotliCompressSync } from "node:zlib";
+
 const BASE = (process.argv[2] || process.env.SMOKE_BASE || "http://127.0.0.1:3000").replace(/\/+$/, "");
 
 const OK_200 = [
@@ -267,11 +269,17 @@ for (const [from, to] of EXPECT_308) {
 // fixed 232 unreachable pages. What a visitor actually downloads is ~10 KB
 // after Brotli, and production Lighthouse is 99-100 with LCP 1.3-1.7s, so the
 // ceiling is set from the measured transfer rather than the raw byte count.
+//
+// Template v2 (29 Nov 2026) adds the computed value blocks: 66.8 KB -> 70.3 KB
+// raw, 9.5 KB -> 9.9 KB Brotli. The transfer, which is what the ceiling stands
+// for, is now checked directly, and the raw ceiling moves to 72 KB with it.
 {
   const r = await get("/india-time-to-est");
   const kb = Buffer.byteLength(r.text) / 1024;
-  check(kb <= 68, "pair page HTML <= 68 KB uncompressed (~10 KB over the wire)", `${kb.toFixed(1)} KB`);
-  console.log(`  /india-time-to-est: ${kb.toFixed(1)} KB raw`);
+  const br = brotliCompressSync(Buffer.from(r.text)).length / 1024;
+  check(kb <= 72, "pair page HTML <= 72 KB uncompressed", `${kb.toFixed(1)} KB`);
+  check(br <= 11, "pair page HTML <= 11 KB over the wire (Brotli)", `${br.toFixed(1)} KB`);
+  console.log(`  /india-time-to-est: ${kb.toFixed(1)} KB raw, ${br.toFixed(1)} KB Brotli`);
 }
 
 // security headers
