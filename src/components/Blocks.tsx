@@ -164,7 +164,12 @@ export function Updated({ date, note }: { date: string; note?: string }) {
   return (
     <p className="updated">
       Updated {date}. Time zone data: <abbr title="Internet Assigned Numbers Authority">IANA</abbr> tz database.
-      {note ? ` ${note}` : ""}
+      {note ? ` ${note}` : ""}{" "}
+      {/* GR-12/13: how every computed page is made, one click from the page itself. */}
+      <Link href="/editorial-policy" prefetch={false}>
+        How these pages are made
+      </Link>
+      .
     </p>
   );
 }
