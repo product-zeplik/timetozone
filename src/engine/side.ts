@@ -76,7 +76,10 @@ export function abbrFor(tz: string, ms: number = Date.now()): string {
  */
 const shortCache = new Map<string, string>();
 function cldrShort(tz: string, ms: number): string {
-  const hit = shortCache.get(tz);
+  // Keyed by the offset in force as well as the zone: one name per zone made the first season asked stick for the
+  // whole process, so America/Adak read HADT in January once a July date had been asked first.
+  const key = `${tz}|${offsetMinutes(tz, ms)}`;
+  const hit = shortCache.get(key);
   if (hit !== undefined) return hit;
   let out = "";
   try {
@@ -88,7 +91,7 @@ function cldrShort(tz: string, ms: number): string {
   } catch {
     out = "";
   }
-  shortCache.set(tz, out);
+  shortCache.set(key, out);
   return out;
 }
 

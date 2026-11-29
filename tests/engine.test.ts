@@ -186,6 +186,11 @@ describe("side.ts — abbrFor", () => {
       expect(abbrFor(tz, ms)).toBe(want);
     });
   }
+  it("a CLDR abbreviation follows the season asked for, whichever season was asked first", () => {
+    // America/Adak has no curated zone, so its name comes from CLDR. The cache once kept one name per zone.
+    expect(abbrFor("America/Adak", JUL)).toBe("HADT");
+    expect(abbrFor("America/Adak", JAN)).toBe("HAST");
+  });
   it("unknown offsets fall back to UTC±X", () => {
     // CLDR has no abbreviation for Riyadh either (it answers "GMT+3"), so the
     // bare offset is the honest answer and must stay the answer.
