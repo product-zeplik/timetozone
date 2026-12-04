@@ -126,6 +126,24 @@ const dayMonth = (p: Period, end: boolean) => {
 type Builder = (now: number) => PageSection | null;
 
 const SECTIONS: Record<string, Builder> = {
+  // Engine task 347: '12pm uk time to ist' (position 9.82).
+  "/uk-time-to-ist": (now) => {
+    const uk = side("uk-time");
+    const ist = side("ist");
+    const year = wallOf(uk, now).year;
+    const u = seasons(uk.tz, year);
+    const i = seasons(ist.tz, year);
+    if (!u.dst || i.dst) return null;
+    const w = shiftClock(12, 0, u.winter, i.winter);
+    const s = shiftClock(12, 0, u.summer, i.summer);
+    return {
+      heading: "What is 12 pm UK time in India?",
+      text:
+        `It is ${clock(w.h, w.m)}${nextDay(w.day)} in India in winter, when the UK uses Greenwich Mean Time (${fmtOffset(u.winter)}), ` +
+        `and ${clock(s.h, s.m)}${nextDay(s.day)} in summer, when the UK uses British Summer Time (${fmtOffset(u.summer)}). ` +
+        `India Standard Time (${fmtOffset(i.winter)}) does not change during the year.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */

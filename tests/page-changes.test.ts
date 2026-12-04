@@ -12,7 +12,12 @@ import { DST_GUIDE_ANCHOR, DST_GUIDE_PATH, DST_GUIDE_ZONES, PAGE_SECTION_PATHS, 
 const NOW = Date.UTC(2026, 11, 4, 12);
 const M = "−"; // the site's Unicode minus in offsets
 
-const EXPECTED: Record<string, { heading: string; text: string }> = {};
+const EXPECTED: Record<string, { heading: string; text: string }> = {
+  "/uk-time-to-ist": {
+    heading: "What is 12 pm UK time in India?",
+    text: "It is 5:30 pm in India in winter, when the UK uses Greenwich Mean Time (UTC+0), and 4:30 pm in summer, when the UK uses British Summer Time (UTC+1). India Standard Time (UTC+5:30) does not change during the year.",
+  },
+};
 
 describe("engine page sections", () => {
   it("every section is pinned here, and every pinned section renders", () => {
