@@ -25,6 +25,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 1:30 pm German time in India?",
     text: "It is 6 pm in India in winter: India Standard Time (UTC+5:30) is 4 hours 30 minutes ahead of Central European Time (UTC+1). In summer, when Germany uses CEST (UTC+2), the gap is 3 hours 30 minutes and 1:30 pm in Germany is 5 pm in India.",
   },
+  "/gmt-to-germany-time": {
+    heading: "What is 11 pm GMT in Germany?",
+    text: "It is midnight (12 am) the next day in Germany in winter, when Germany uses CET (UTC+1), and 1 am the next day in summer, when Germany uses CEST (UTC+2). GMT itself never changes: it is UTC+0 all year.",
+  },
 };
 
 describe("engine page sections", () => {

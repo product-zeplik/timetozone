@@ -179,6 +179,24 @@ const SECTIONS: Record<string, Builder> = {
         `In summer, when Germany uses ${abbrFor(de.tz, midSummer(year))} (${fmtOffset(g.summer)}), the gap is ${fmtDuration(i.summer - g.summer)} and 1:30 pm in Germany is ${clock(s.h, s.m)}${nextDay(s.day)} in India.`,
     };
   },
+  // Engine task 350: '11pm gmt to germany time' (position 9.63).
+  "/gmt-to-germany-time": (now) => {
+    const gmt = side("gmt");
+    const de = side("germany-time");
+    const year = wallOf(de, now).year;
+    const z = seasons(gmt.tz, year);
+    const g = seasons(de.tz, year);
+    if (z.dst || !g.dst) return null;
+    const w = shiftClock(23, 0, z.winter, g.winter);
+    const s = shiftClock(23, 0, z.summer, g.summer);
+    return {
+      heading: "What is 11 pm GMT in Germany?",
+      text:
+        `It is ${clockNamed(w.h, w.m)}${nextDay(w.day)} in Germany in winter, when Germany uses ${abbrFor(de.tz, midWinter(year))} (${fmtOffset(g.winter)}), ` +
+        `and ${clockNamed(s.h, s.m)}${nextDay(s.day)} in summer, when Germany uses ${abbrFor(de.tz, midSummer(year))} (${fmtOffset(g.summer)}). ` +
+        `GMT itself never changes: it is ${fmtOffset(z.winter)} all year.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
