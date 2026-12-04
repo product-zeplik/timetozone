@@ -29,6 +29,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 11 pm GMT in Germany?",
     text: "It is midnight (12 am) the next day in Germany in winter, when Germany uses CET (UTC+1), and 1 am the next day in summer, when Germany uses CEST (UTC+2). GMT itself never changes: it is UTC+0 all year.",
   },
+  "/pst-to-brazil-time": {
+    heading: "What is 7 am PST in Brazil?",
+    text: "It is 12 pm (noon) in Brasília. Brasília Time (UTC−3) is 5 hours ahead of Pacific Standard Time (UTC−8). Brazil has not used daylight saving time since 2019, so when the US West Coast is on PDT the gap is 4 hours and 7 am PDT is 11 am in Brasília.",
+  },
 };
 
 describe("engine page sections", () => {

@@ -197,6 +197,24 @@ const SECTIONS: Record<string, Builder> = {
         `GMT itself never changes: it is ${fmtOffset(z.winter)} all year.`,
     };
   },
+  // Engine task 351: '7 am pst' on /pst-to-brazil-time (position 11.29).
+  "/pst-to-brazil-time": (now) => {
+    const pt = side("pst");
+    const br = side("brazil-time");
+    const year = wallOf(pt, now).year;
+    const p = seasons(pt.tz, year);
+    const b = seasons(br.tz, year);
+    const lastChange = lastChangeYear(br.tz, year);
+    if (!p.dst || b.dst || lastChange === null) return null;
+    const w = shiftClock(7, 0, p.winter, b.winter);
+    const s = shiftClock(7, 0, p.summer, b.summer);
+    return {
+      heading: "What is 7 am PST in Brazil?",
+      text:
+        `It is ${clockNamed(w.h, w.m)}${nextDay(w.day)} in Brasília. Brasília Time (${fmtOffset(b.winter)}) is ${fmtDuration(b.winter - p.winter)} ahead of Pacific Standard Time (${fmtOffset(p.winter)}). ` +
+        `Brazil has not used daylight saving time since ${lastChange}, so when the US West Coast is on ${abbrFor(pt.tz, midSummer(year))} the gap is ${fmtDuration(b.summer - p.summer)} and 7 am ${abbrFor(pt.tz, midSummer(year))} is ${clockNamed(s.h, s.m)}${nextDay(s.day)} in Brasília.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
