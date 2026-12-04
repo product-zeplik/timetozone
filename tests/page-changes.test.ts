@@ -21,6 +21,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "How many hours is Nigeria ahead of the US Central Time Zone?",
     text: "Nigeria uses West Africa Time (WAT, UTC+1) all year and does not change its clocks. It is 7 hours ahead of Central Standard Time (UTC−6) and 6 hours ahead of Central Daylight Time (UTC−5), so 9 am in Chicago is 4 pm in Lagos in winter and 3 pm in summer.",
   },
+  "/germany-time-to-india-time": {
+    heading: "What is 1:30 pm German time in India?",
+    text: "It is 6 pm in India in winter: India Standard Time (UTC+5:30) is 4 hours 30 minutes ahead of Central European Time (UTC+1). In summer, when Germany uses CEST (UTC+2), the gap is 3 hours 30 minutes and 1:30 pm in Germany is 5 pm in India.",
+  },
 };
 
 describe("engine page sections", () => {

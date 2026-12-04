@@ -162,6 +162,23 @@ const SECTIONS: Record<string, Builder> = {
         `so 9 am in Chicago is ${clock(w.h, w.m)}${nextDay(w.day)} in Lagos in winter and ${clock(s.h, s.m)}${nextDay(s.day)} in summer.`,
     };
   },
+  // Engine task 349: '1:30 pm german time to ist' (position 9.45).
+  "/germany-time-to-india-time": (now) => {
+    const de = side("germany-time");
+    const india = side("india-time");
+    const year = wallOf(de, now).year;
+    const g = seasons(de.tz, year);
+    const i = seasons(india.tz, year);
+    if (!g.dst || i.dst) return null;
+    const w = shiftClock(13, 30, g.winter, i.winter);
+    const s = shiftClock(13, 30, g.summer, i.summer);
+    return {
+      heading: "What is 1:30 pm German time in India?",
+      text:
+        `It is ${clock(w.h, w.m)}${nextDay(w.day)} in India in winter: India Standard Time (${fmtOffset(i.winter)}) is ${fmtDuration(i.winter - g.winter)} ahead of Central European Time (${fmtOffset(g.winter)}). ` +
+        `In summer, when Germany uses ${abbrFor(de.tz, midSummer(year))} (${fmtOffset(g.summer)}), the gap is ${fmtDuration(i.summer - g.summer)} and 1:30 pm in Germany is ${clock(s.h, s.m)}${nextDay(s.day)} in India.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
