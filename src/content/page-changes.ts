@@ -277,6 +277,28 @@ const SECTIONS: Record<string, Builder> = {
         `only in the weeks the two regions change clocks on different dates is it ${clock(x.h, x.m)}${nextDay(x.day)}.`,
     };
   },
+  // Engine task 355: '12 pm pst in deutschland' on /pst-to-berlin-time (position 9.33).
+  "/pst-to-berlin-time": (now) => {
+    const pt = side("pst");
+    const berlin = side("berlin-time");
+    const year = wallOf(pt, now).year;
+    const p = seasons(pt.tz, year);
+    const b = seasons(berlin.tz, year);
+    const weeks = offWeeks(pt, berlin, now);
+    if (!p.dst || !b.dst || !weeks || !weeks.odd.length) return null;
+    // "For most of the year": winter and summer give the same gap, and only the off weeks differ.
+    if (b.winter - p.winter !== b.summer - p.summer || weeks.usual !== b.winter - p.winter) return null;
+    const odd = weeks.odd[0].minutes;
+    if (weeks.odd.some((o) => o.minutes !== odd)) return null;
+    const w = shiftClock(12, 0, p.winter, b.winter);
+    const ranges = weeks.odd.map((o) => `from ${dayMonth(o, false)} to ${dayMonth(o, true)}`).join(" and ");
+    return {
+      heading: "What is 12 pm PST in Germany?",
+      text:
+        `It is ${clock(w.h, w.m)}${nextDay(w.day)} in Berlin. Germany is ${fmtDuration(weeks.usual)} ahead of Pacific Standard Time for most of the year, ` +
+        `but only ${fmtDuration(odd)} ahead in the weeks when the US and Europe change their clocks on different dates: in ${weeks.year} ${ranges}.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
