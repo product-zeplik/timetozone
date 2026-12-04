@@ -17,6 +17,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 12 pm UK time in India?",
     text: "It is 5:30 pm in India in winter, when the UK uses Greenwich Mean Time (UTC+0), and 4:30 pm in summer, when the UK uses British Summer Time (UTC+1). India Standard Time (UTC+5:30) does not change during the year.",
   },
+  "/nigeria-time-to-cst": {
+    heading: "How many hours is Nigeria ahead of the US Central Time Zone?",
+    text: "Nigeria uses West Africa Time (WAT, UTC+1) all year and does not change its clocks. It is 7 hours ahead of Central Standard Time (UTC−6) and 6 hours ahead of Central Daylight Time (UTC−5), so 9 am in Chicago is 4 pm in Lagos in winter and 3 pm in summer.",
+  },
 };
 
 describe("engine page sections", () => {

@@ -144,6 +144,24 @@ const SECTIONS: Record<string, Builder> = {
         `India Standard Time (${fmtOffset(i.winter)}) does not change during the year.`,
     };
   },
+  // Engine task 348: 'central time zone' on /nigeria-time-to-cst (position 7).
+  "/nigeria-time-to-cst": (now) => {
+    const ng = side("nigeria-time");
+    const ct = side("cst");
+    const year = wallOf(ng, now).year;
+    const n = seasons(ng.tz, year);
+    const c = seasons(ct.tz, year);
+    if (n.dst || !c.dst) return null;
+    const w = shiftClock(9, 0, c.winter, n.winter);
+    const s = shiftClock(9, 0, c.summer, n.summer);
+    return {
+      heading: "How many hours is Nigeria ahead of the US Central Time Zone?",
+      text:
+        `Nigeria uses West Africa Time (${abbrFor(ng.tz, midWinter(year))}, ${fmtOffset(n.winter)}) all year and does not change its clocks. ` +
+        `It is ${fmtDuration(n.winter - c.winter)} ahead of Central Standard Time (${fmtOffset(c.winter)}) and ${fmtDuration(n.summer - c.summer)} ahead of Central Daylight Time (${fmtOffset(c.summer)}), ` +
+        `so 9 am in Chicago is ${clock(w.h, w.m)}${nextDay(w.day)} in Lagos in winter and ${clock(s.h, s.m)}${nextDay(s.day)} in summer.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
