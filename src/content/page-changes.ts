@@ -233,6 +233,27 @@ const SECTIONS: Record<string, Builder> = {
         `India does not change its clocks, so when the US West Coast is on ${pdt} (${fmtOffset(p.summer)}) the gap is ${fmtDuration(i.summer - p.summer)} and 3 pm ${pdt} is ${clock(s.h, s.m)} ${abbrFor(ist.tz, midSummer(year))}${nextDay(s.day)}.`,
     };
   },
+  // Engine task 353: '12 pm cst in deutschland' on /germany-time-to-cst (position 9.5).
+  "/germany-time-to-cst": (now) => {
+    const de = side("germany-time");
+    const ct = side("cst");
+    const year = wallOf(de, now).year;
+    const g = seasons(de.tz, year);
+    const c = seasons(ct.tz, year);
+    const weeks = offWeeks(ct, de, now);
+    if (!g.dst || !c.dst || !weeks || !weeks.odd.length) return null;
+    const odd = weeks.odd[0].minutes;
+    // The off weeks are the ones where the US is on daylight saving time and Europe is not: CDT against CET.
+    if (odd !== g.winter - c.summer) return null;
+    const w = shiftClock(12, 0, c.winter, g.winter);
+    const x = shiftClock(12, 0, c.summer, g.winter);
+    return {
+      heading: "What is 12 pm CST in Germany?",
+      text:
+        `It is ${clock(w.h, w.m)}${nextDay(w.day)} in Germany. Central Standard Time (${fmtOffset(c.winter)}) is ${fmtDuration(g.winter - c.winter)} behind Central European Time (${fmtOffset(g.winter)}); ` +
+        `in the weeks when the US is already on daylight saving time and Europe is not, the gap is ${fmtDuration(odd)} and 12 pm ${abbrFor(ct.tz, midSummer(year))} is ${clock(x.h, x.m)}${nextDay(x.day)} in Germany.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */

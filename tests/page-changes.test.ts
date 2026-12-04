@@ -37,6 +37,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 3 pm PST in India?",
     text: "It is 4:30 am the next day in India. India Standard Time (UTC+5:30) is 13 hours 30 minutes ahead of Pacific Standard Time (UTC−8); India does not change its clocks, so when the US West Coast is on PDT (UTC−7) the gap is 12 hours 30 minutes and 3 pm PDT is 3:30 am IST the next day.",
   },
+  "/germany-time-to-cst": {
+    heading: "What is 12 pm CST in Germany?",
+    text: "It is 7 pm in Germany. Central Standard Time (UTC−6) is 7 hours behind Central European Time (UTC+1); in the weeks when the US is already on daylight saving time and Europe is not, the gap is 6 hours and 12 pm CDT is 6 pm in Germany.",
+  },
 };
 
 describe("engine page sections", () => {
