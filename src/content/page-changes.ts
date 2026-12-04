@@ -1,0 +1,154 @@
+/**
+ * Engine page changes: one change set the content hub asked for on ONE page (an engine repo task of type
+ * page_change or internal_links), judged by the engine 28 days after it ships (rulebook 11.1, 11.2 rules 2 and 3).
+ *
+ * Why a file of its own. Every page of a family is built from the same sources, and seo/content-dates.json dates a
+ * family by its sources (scripts/content-dates.mjs). A change set that the engine scoped to one page must not move
+ * the dateModified, the "Updated" line and the sitemap lastmod of the thousands of pages that did not change (GR-36),
+ * so this file is deliberately NOT a content-dates source. The pages it changes keep their family date.
+ *
+ * Every number in a section comes from the engine at render time (offsets, abbreviations, conversions, clock-change
+ * dates); the words around them are the ones the task gave. Each builder states the facts its sentences rest on and
+ * returns null when the tz database no longer supports one (a zone that starts or stops daylight saving time), so a
+ * section can disappear but never say something false. tests/page-changes.test.ts pins today's text.
+ *
+ * Never put the answer-first text, the title, the H1, the URL or the intro here: a section is added after the page's
+ * own conversion text, and those stay as the template renders them. SERVER ONLY.
+ */
+import { sideFor } from "@/engine/entities";
+import { diffPeriods, wallOf, type Period } from "@/engine/pair";
+import { abbrFor, type Side } from "@/engine/side";
+import { fmtDuration, fmtOffset, offsetMinutes, seasonalOffsets, transitionsInYear, wallTime } from "@/engine/tz";
+
+export interface PageSection {
+  /** The question, rendered as the section's H2. */
+  heading: string;
+  /** The answer, one paragraph; it opens with the direct answer. */
+  text: string;
+}
+
+/* ------------------------------------------------------------------ helpers */
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ORDINALS = ["first", "second", "third", "fourth"];
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+function side(key: string): Side {
+  const s = sideFor(key);
+  if (!s) throw new Error(`page-changes: unknown side ${key}`);
+  return s;
+}
+
+/** Winter (standard) and summer (daylight) offsets in minutes; summer equals winter for a zone without DST. */
+function seasons(tz: string, year: number): { winter: number; summer: number; dst: boolean } {
+  const { std, dst } = seasonalOffsets(tz, year);
+  return { winter: std, summer: dst ?? std, dst: dst !== null };
+}
+
+/** Instants in the middle of the northern winter and summer of `year`. */
+const midWinter = (year: number) => Date.UTC(year, 0, 15, 12);
+const midSummer = (year: number) => Date.UTC(year, 6, 15, 12);
+
+/** A wall time `h:m` at offset `fromOff`, read at offset `toOff`: the hour, minute and day shift (+1 next day). */
+function shiftClock(h: number, m: number, fromOff: number, toOff: number): { h: number; m: number; day: number } {
+  const total = h * 60 + m + (toOff - fromOff);
+  const day = Math.floor(total / 1440);
+  const rem = total - day * 1440;
+  return { h: Math.floor(rem / 60), m: rem % 60, day };
+}
+
+/** `9 pm`, `4:30 am`, `12 pm` (the task's spoken form). */
+function clock(h: number, m: number): string {
+  const ap = h < 12 ? "am" : "pm";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}${m ? ":" + String(m).padStart(2, "0") : ""} ${ap}`;
+}
+
+/** `12 pm (noon)`, `midnight (12 am)`, else clock(). */
+function clockNamed(h: number, m: number): string {
+  if (h === 12 && m === 0) return "12 pm (noon)";
+  if (h === 0 && m === 0) return "midnight (12 am)";
+  return clock(h, m);
+}
+
+/** `14:00` */
+const clock24 = (h: number, m: number) => `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+
+const nextDay = (day: number) => (day === 1 ? " the next day" : day === -1 ? " the previous day" : "");
+
+/** `one hour`, `two hours` for whole hours up to twelve; fmtDuration otherwise. */
+function spelledHours(min: number): string {
+  const a = Math.abs(min);
+  if (a % 60 === 0 && a / 60 <= 12) return `${WORDS[a / 60]} ${a === 60 ? "hour" : "hours"}`;
+  return fmtDuration(a);
+}
+
+/** `9 hour` as an adjective (`a 9 hour gap`); null when the gap is not a whole number of hours. */
+const hourAdjective = (min: number) => (Math.abs(min) % 60 === 0 ? `${Math.abs(min) / 60} hour` : null);
+
+/** `the last Sunday in October`: the rule a clock change follows, read from the change's local date. */
+function ruleDay(tz: string, at: number): string {
+  const w = wallTime(tz, at - 60_000);
+  const daysInMonth = new Date(Date.UTC(w.year, w.month, 0)).getUTCDate();
+  const nth = w.day + 7 > daysInMonth ? "last" : ORDINALS[Math.ceil(w.day / 7) - 1];
+  const weekday = { Sun: "Sunday", Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday" }[w.weekday];
+  return `the ${nth} ${weekday} in ${MONTHS[w.month - 1]}`;
+}
+
+/** The last year (from `year` back to 1970) in which `tz` changed its clocks, or null. */
+function lastChangeYear(tz: string, year: number): number | null {
+  for (let y = year; y >= 1970; y--) if (transitionsInYear(tz, y).length) return y;
+  return null;
+}
+
+/**
+ * The weeks in which `from` and `to` are not at their usual gap (the two regions change clocks on different dates),
+ * in the first year from this one that still has such a week ahead of `now`.
+ */
+function offWeeks(from: Side, to: Side, now: number): { year: number; usual: number; odd: Period[] } | null {
+  const y0 = wallOf(from, now).year;
+  for (const year of [y0, y0 + 1]) {
+    const periods = diffPeriods(from, to, year);
+    const usual = periods[0].minutes;
+    const odd = periods.filter((p) => p.minutes !== usual);
+    if (odd.some((p) => p.end > now)) return { year, usual, odd };
+  }
+  return null;
+}
+
+const dayMonth = (p: Period, end: boolean) => {
+  const w = end ? p.endWall : p.startWall;
+  return `${w.day} ${MONTHS[w.month - 1]}`;
+};
+
+/* ----------------------------------------------------------------- sections */
+
+type Builder = (now: number) => PageSection | null;
+
+const SECTIONS: Record<string, Builder> = {
+};
+
+/** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
+export function pageSection(path: string, now: number = Date.now()): PageSection | null {
+  const build = SECTIONS[path];
+  if (!build) return null;
+  try {
+    return build(now);
+  } catch {
+    return null;
+  }
+}
+
+/** Paths that carry a section (tests). */
+export const PAGE_SECTION_PATHS = (): string[] => Object.keys(SECTIONS);
+
+/* -------------------------------------------------------------------- links */
+
+/**
+ * Zone pages whose daylight saving paragraph links the hub guide /guides/daylight-saving-time-vs-standard-time with
+ * the anchor "daylight saving time vs standard time" (engine repo tasks, link plan of that guide). The link goes
+ * through seo-kit's HubLink: plain text until the hub publishes the guide, then the link.
+ */
+export const DST_GUIDE_PATH = "/guides/daylight-saving-time-vs-standard-time";
+export const DST_GUIDE_ANCHOR = "daylight saving time vs standard time";
+export const DST_GUIDE_ZONES: ReadonlySet<string> = new Set<string>([]);

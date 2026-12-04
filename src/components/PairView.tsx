@@ -11,6 +11,7 @@ import type { HourContent, PairContent } from "@/content/pair";
 import { directionPhrase, type Row } from "@/engine/pair";
 import { HourValueBlocks, PairValueBlocks } from "./ValueBlocks";
 import { TEMPLATE_V2_VERSION } from "@/seo/template-flags";
+import { PageSectionBlock } from "./PageChanges";
 
 const shiftText = (shift: number) => (shift === 1 ? "next day" : shift === -1 ? "previous day" : "");
 const shiftMark = (shift: number) => (shift === 1 ? "+1" : shift === -1 ? "−1" : "");
@@ -98,6 +99,8 @@ export function PairView({ c }: { c: PairContent }) {
           <p key={i}>{t}</p>
         ))}
       </section>
+
+      <PageSectionBlock path={c.path} />
 
       <section>
         <h2>{c.diffHeading}</h2>
@@ -240,6 +243,8 @@ export function HourView({ c }: { c: HourContent }) {
           </div>
         </section>
       </div>
+
+      <PageSectionBlock path={c.path} />
 
       {c.v2 ? (
         <div data-template-version={TEMPLATE_V2_VERSION}>

@@ -7,6 +7,7 @@ import { contentDate, contentDateLabel } from "@/seo/content-dates";
 import { Answer, Crumbs, Faq, JsonLd, LinkList, Updated } from "./Blocks";
 import { graph, ld } from "@/seo/meta";
 import type { MultiZoneContent, ZoneContent } from "@/content/place";
+import { DstGuideSentence } from "./PageChanges";
 
 export function ZonesTable({
   rows,
@@ -251,7 +252,10 @@ export function ZoneView({ c }: { c: ZoneContent }) {
 
       <section>
         <h2>{c.dstHeading}</h2>
-        <p>{c.dstText}</p>
+        <p>
+          {c.dstText}
+          <DstGuideSentence slug={c.slug} />
+        </p>
       </section>
 
       {c.conversions.length ? (
