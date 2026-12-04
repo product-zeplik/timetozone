@@ -41,6 +41,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 12 pm CST in Germany?",
     text: "It is 7 pm in Germany. Central Standard Time (UTC−6) is 7 hours behind Central European Time (UTC+1); in the weeks when the US is already on daylight saving time and Europe is not, the gap is 6 hours and 12 pm CDT is 6 pm in Germany.",
   },
+  "/pst-to-germany-time": {
+    heading: "What is 6 pm PT in Germany?",
+    text: "In winter it is 3 am the next day in Germany (PST is UTC−8, CET is UTC+1, a 9 hour gap). In summer, with PDT (UTC−7) and CEST (UTC+2), it is still 3 am the next day; only in the weeks the two regions change clocks on different dates is it 2 am the next day.",
+  },
 };
 
 describe("engine page sections", () => {

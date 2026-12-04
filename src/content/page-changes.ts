@@ -254,6 +254,29 @@ const SECTIONS: Record<string, Builder> = {
         `in the weeks when the US is already on daylight saving time and Europe is not, the gap is ${fmtDuration(odd)} and 12 pm ${abbrFor(ct.tz, midSummer(year))} is ${clock(x.h, x.m)}${nextDay(x.day)} in Germany.`,
     };
   },
+  // Engine task 354: '6pm pt in germany' (position 10.32).
+  "/pst-to-germany-time": (now) => {
+    const pt = side("pst");
+    const de = side("germany-time");
+    const year = wallOf(pt, now).year;
+    const p = seasons(pt.tz, year);
+    const g = seasons(de.tz, year);
+    const weeks = offWeeks(pt, de, now);
+    if (!p.dst || !g.dst || !weeks || !weeks.odd.length) return null;
+    const gapWinter = hourAdjective(g.winter - p.winter);
+    if (!gapWinter) return null;
+    const w = shiftClock(18, 0, p.winter, g.winter);
+    const s = shiftClock(18, 0, p.summer, g.summer);
+    const x = shiftClock(18, 0, 0, weeks.odd[0].minutes);
+    const same = w.h === s.h && w.m === s.m && w.day === s.day;
+    return {
+      heading: "What is 6 pm PT in Germany?",
+      text:
+        `In winter it is ${clock(w.h, w.m)}${nextDay(w.day)} in Germany (PST is ${fmtOffset(p.winter)}, ${abbrFor(de.tz, midWinter(year))} is ${fmtOffset(g.winter)}, a ${gapWinter} gap). ` +
+        `In summer, with ${abbrFor(pt.tz, midSummer(year))} (${fmtOffset(p.summer)}) and ${abbrFor(de.tz, midSummer(year))} (${fmtOffset(g.summer)}), it is ${same ? "still " : ""}${clock(s.h, s.m)}${nextDay(s.day)}; ` +
+        `only in the weeks the two regions change clocks on different dates is it ${clock(x.h, x.m)}${nextDay(x.day)}.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
