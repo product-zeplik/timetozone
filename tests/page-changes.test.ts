@@ -85,6 +85,7 @@ describe("engine page sections", () => {
 describe("the daylight saving guide link on zone pages", () => {
   it("names real zone pages and the guide's path and anchor", () => {
     for (const slug of DST_GUIDE_ZONES) expect(ZONE_BY_SLUG.has(slug), slug).toBe(true);
+    expect([...DST_GUIDE_ZONES].sort()).toEqual(["awst", "ist", "pst", "sst"]);
     expect(DST_GUIDE_PATH).toBe("/guides/daylight-saving-time-vs-standard-time");
     expect(DST_GUIDE_ANCHOR).toBe("daylight saving time vs standard time");
   });

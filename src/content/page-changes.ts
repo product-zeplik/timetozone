@@ -347,4 +347,5 @@ export const PAGE_SECTION_PATHS = (): string[] => Object.keys(SECTIONS);
  */
 export const DST_GUIDE_PATH = "/guides/daylight-saving-time-vs-standard-time";
 export const DST_GUIDE_ANCHOR = "daylight saving time vs standard time";
-export const DST_GUIDE_ZONES: ReadonlySet<string> = new Set<string>([]);
+// Engine repo tasks 308 (/zones/ist), 309 (/zones/pst), 310 (/zones/awst) and 311 (/zones/sst).
+export const DST_GUIDE_ZONES: ReadonlySet<string> = new Set<string>(["ist", "pst", "awst", "sst"]);

@@ -27,7 +27,7 @@ export function DstGuideSentence({ slug }: { slug: string }) {
   return (
     <>
       {" "}
-      For how the two differ, read{" "}
+      Read more in the guide to{" "}
       {hubKit ? (
         <HubLink kit={hubKit} hub={hubDaily ?? undefined} href={DST_GUIDE_PATH}>
           {DST_GUIDE_ANCHOR}
