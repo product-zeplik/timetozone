@@ -49,6 +49,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 12 pm PST in Germany?",
     text: "It is 9 pm in Berlin. Germany is 9 hours ahead of Pacific Standard Time for most of the year, but only 8 hours ahead in the weeks when the US and Europe change their clocks on different dates: in 2027 from 14 March to 27 March and from 31 October to 6 November.",
   },
+  "/utc-to-poland-time": {
+    heading: "What is 13:00 to 15:00 UTC in Poland in November?",
+    text: "It is 14:00 to 16:00 in Poland. From the last Sunday in October to the last Sunday in March, Poland uses Central European Time (CET, UTC+1), so you add one hour to UTC; in summer, Central European Summer Time (CEST, UTC+2) adds two.",
+  },
 };
 
 describe("engine page sections", () => {

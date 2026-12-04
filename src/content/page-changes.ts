@@ -299,6 +299,29 @@ const SECTIONS: Record<string, Builder> = {
         `but only ${fmtDuration(odd)} ahead in the weeks when the US and Europe change their clocks on different dates: in ${weeks.year} ${ranges}.`,
     };
   },
+  // Engine task 356: 'november 12th between 13:00 utc and 15:00 utc' on /utc-to-poland-time (position 4.6).
+  "/utc-to-poland-time": (now) => {
+    const utc = side("utc");
+    const pl = side("poland-time");
+    const year = wallOf(pl, now).year;
+    const u = seasons(utc.tz, year);
+    const p = seasons(pl.tz, year);
+    if (u.dst || !p.dst) return null;
+    const nov = offsetMinutes(pl.tz, Date.UTC(year, 10, 12, 12)) - u.winter;
+    const changes = transitionsInYear(pl.tz, year);
+    const back = changes.find((t) => t.to < t.from);
+    const forward = changes.find((t) => t.to > t.from);
+    if (!back || !forward || nov !== p.winter - u.winter) return null;
+    const a = shiftClock(13, 0, u.winter, u.winter + nov);
+    const z = shiftClock(15, 0, u.winter, u.winter + nov);
+    return {
+      heading: "What is 13:00 to 15:00 UTC in Poland in November?",
+      text:
+        `It is ${clock24(a.h, a.m)} to ${clock24(z.h, z.m)} in Poland. From ${ruleDay(pl.tz, back.at)} to ${ruleDay(pl.tz, forward.at)}, ` +
+        `Poland uses Central European Time (${abbrFor(pl.tz, midWinter(year))}, ${fmtOffset(p.winter)}), so you add ${spelledHours(p.winter - u.winter)} to UTC; ` +
+        `in summer, Central European Summer Time (${abbrFor(pl.tz, midSummer(year))}, ${fmtOffset(p.summer)}) adds ${spelledHours(p.summer - u.summer).replace(/ hours?$/, "")}.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
