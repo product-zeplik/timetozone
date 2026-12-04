@@ -33,6 +33,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 7 am PST in Brazil?",
     text: "It is 12 pm (noon) in Brasília. Brasília Time (UTC−3) is 5 hours ahead of Pacific Standard Time (UTC−8). Brazil has not used daylight saving time since 2019, so when the US West Coast is on PDT the gap is 4 hours and 7 am PDT is 11 am in Brasília.",
   },
+  "/pst-to-ist/12pm": {
+    heading: "What is 3 pm PST in India?",
+    text: "It is 4:30 am the next day in India. India Standard Time (UTC+5:30) is 13 hours 30 minutes ahead of Pacific Standard Time (UTC−8); India does not change its clocks, so when the US West Coast is on PDT (UTC−7) the gap is 12 hours 30 minutes and 3 pm PDT is 3:30 am IST the next day.",
+  },
 };
 
 describe("engine page sections", () => {

@@ -215,6 +215,24 @@ const SECTIONS: Record<string, Builder> = {
         `Brazil has not used daylight saving time since ${lastChange}, so when the US West Coast is on ${abbrFor(pt.tz, midSummer(year))} the gap is ${fmtDuration(b.summer - p.summer)} and 7 am ${abbrFor(pt.tz, midSummer(year))} is ${clockNamed(s.h, s.m)}${nextDay(s.day)} in Brasília.`,
     };
   },
+  // Engine task 352: '3pm pst to ist' on the 12 pm hour page (position 4.33).
+  "/pst-to-ist/12pm": (now) => {
+    const pt = side("pst");
+    const ist = side("ist");
+    const year = wallOf(pt, now).year;
+    const p = seasons(pt.tz, year);
+    const i = seasons(ist.tz, year);
+    if (!p.dst || i.dst) return null;
+    const pdt = abbrFor(pt.tz, midSummer(year));
+    const w = shiftClock(15, 0, p.winter, i.winter);
+    const s = shiftClock(15, 0, p.summer, i.summer);
+    return {
+      heading: "What is 3 pm PST in India?",
+      text:
+        `It is ${clock(w.h, w.m)}${nextDay(w.day)} in India. India Standard Time (${fmtOffset(i.winter)}) is ${fmtDuration(i.winter - p.winter)} ahead of Pacific Standard Time (${fmtOffset(p.winter)}); ` +
+        `India does not change its clocks, so when the US West Coast is on ${pdt} (${fmtOffset(p.summer)}) the gap is ${fmtDuration(i.summer - p.summer)} and 3 pm ${pdt} is ${clock(s.h, s.m)} ${abbrFor(ist.tz, midSummer(year))}${nextDay(s.day)}.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
