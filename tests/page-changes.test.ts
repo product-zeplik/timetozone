@@ -55,6 +55,16 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
   },
 };
 
+const JUL = Date.UTC(2027, 6, 15, 12);
+
+/**
+ * The same sections in the northern summer of 2027: a section that says "right now" follows the season. null: the
+ * section steps aside (Melbourne is on AEST then, so "Is AEDT the same as Melbourne time? Yes" would be false).
+ * "same": a pair that never changes its clocks reads as in winter.
+ */
+const SUMMER: Record<string, string | null> = {
+};
+
 describe("engine page sections", () => {
   it("every section is pinned here, and every pinned section renders", () => {
     expect(PAGE_SECTION_PATHS().sort()).toEqual(Object.keys(EXPECTED).sort());
@@ -67,6 +77,14 @@ describe("engine page sections", () => {
       expect(isIndexedPair(slug), path).toBe(true);
       if (hour) expect(isHourPair(slug), path).toBe(true);
       else expect(consolidatedLead(path), path).toBeNull();
+    }
+  });
+
+  it("sections that say 'right now' follow the season", () => {
+    for (const [path, want] of Object.entries(SUMMER)) {
+      const got = pageSection(path, JUL);
+      if (want === "same") expect(got, path).toEqual(pageSection(path, NOW));
+      else expect(got?.text ?? null, path).toBe(want);
     }
   });
 

@@ -18,7 +18,24 @@
 import { sideFor } from "@/engine/entities";
 import { diffPeriods, wallOf, type Period } from "@/engine/pair";
 import { abbrFor, type Side } from "@/engine/side";
-import { fmtDuration, fmtOffset, offsetMinutes, seasonalOffsets, transitionsInYear, wallTime } from "@/engine/tz";
+import {
+  fmtClock,
+  fmtDate,
+  fmtDuration,
+  fmtOffset,
+  fmtShift,
+  genericZoneName,
+  hourDisplay,
+  isDst,
+  nextTransition,
+  offsetMinutes,
+  previousTransition,
+  seasonalOffsets,
+  transitionWall,
+  transitionsInYear,
+  wallTime,
+  type Transition,
+} from "@/engine/tz";
 
 export interface PageSection {
   /** The question, rendered as the section's H2. */
@@ -120,6 +137,41 @@ const dayMonth = (p: Period, end: boolean) => {
   const w = end ? p.endWall : p.startWall;
   return `${w.day} ${MONTHS[w.month - 1]}`;
 };
+
+
+/** `9:00 AM`, `12:30 PM` (the engine's clock format) for a shifted sample time. */
+const hm = (c: { h: number; m: number }) => fmtClock(c.h, c.m);
+
+/** ` the next day` / ` the previous day`, else `same` (` the same day` where the task says it). */
+const dayOr = (day: number, same = "") => nextDay(day) || same;
+
+/** True when `tz` has no clock change in `year` or the year after. */
+const steady = (tz: string, year: number) => !transitionsInYear(tz, year).length && !transitionsInYear(tz, year + 1).length;
+
+/** `28 Mar 2027`: the date of a clock change on the calendar of the zone that changes. */
+const changeDate = (t: Transition) => fmtDate(transitionWall(t));
+
+/**
+ * The next `count` changes of the gap between `a` and `b` (either side's clock change) after `now`, each with the
+ * new gap in minutes (`b` ahead of `a` is positive) and the date on the changing side's calendar.
+ */
+function gapChanges(a: Side, b: Side, now: number, count: number): { date: string; gap: number }[] {
+  const out: { date: string; gap: number }[] = [];
+  const cursor = { a: now, b: now };
+  let gap = offsetMinutes(b.tz, now) - offsetMinutes(a.tz, now);
+  while (out.length < count) {
+    const ta = nextTransition(a.tz, cursor.a);
+    const tb = nextTransition(b.tz, cursor.b);
+    const t = ta && (!tb || ta.at <= tb.at) ? ta : tb;
+    if (!t) break;
+    if (t === ta) cursor.a = t.at;
+    else cursor.b = t.at;
+    const next = offsetMinutes(b.tz, t.at) - offsetMinutes(a.tz, t.at);
+    if (next !== gap) out.push({ date: changeDate(t), gap: next });
+    gap = next;
+  }
+  return out;
+}
 
 /* ----------------------------------------------------------------- sections */
 
