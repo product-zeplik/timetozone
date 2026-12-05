@@ -53,6 +53,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 13:00 to 15:00 UTC in Poland in November?",
     text: "It is 14:00 to 16:00 in Poland. From the last Sunday in October to the last Sunday in March, Poland uses Central European Time (CET, UTC+1), so you add one hour to UTC; in summer, Central European Summer Time (CEST, UTC+2) adds two.",
   },
+  "/aest-to-melbourne-time": {
+    heading: "Is AEDT the same as Melbourne time?",
+    text: "Yes, until 4 Apr 2027. Melbourne keeps AEDT (UTC+11) now, so 7:00 PM AEDT is 7:00 PM in Melbourne, and any AEDT time you enter shows the same clock time in Melbourne. On 4 Apr 2027 at 03:00 local time Melbourne's clocks go back one hour to AEST (UTC+10); New South Wales changes on the same date, so the two still match.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -63,6 +67,7 @@ const JUL = Date.UTC(2027, 6, 15, 12);
  * "same": a pair that never changes its clocks reads as in winter.
  */
 const SUMMER: Record<string, string | null> = {
+  "/aest-to-melbourne-time": null,
 };
 
 describe("engine page sections", () => {

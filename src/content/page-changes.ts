@@ -374,6 +374,30 @@ const SECTIONS: Record<string, Builder> = {
         `in summer, Central European Summer Time (${abbrFor(pl.tz, midSummer(year))}, ${fmtOffset(p.summer)}) adds ${spelledHours(p.summer - u.summer).replace(/ hours?$/, "")}.`,
     };
   },
+  // Engine task 422: '7pm aedt to melbourne time' and its sibling AEDT queries (positions 7 to 8).
+  "/aest-to-melbourne-time": (now) => {
+    const nsw = side("aest");
+    const mel = side("melbourne-time");
+    const off = offsetMinutes(mel.tz, now);
+    // Only while Melbourne keeps daylight saving time and New South Wales shows the same clock.
+    if (!isDst(mel.tz, now) || offsetMinutes(nsw.tz, now) !== off) return null;
+    const back = nextTransition(mel.tz, now);
+    const nswBack = nextTransition(nsw.tz, now);
+    if (!back || !nswBack || back.to >= back.from) return null;
+    if (changeDate(back) !== changeDate(nswBack) || nswBack.from !== back.from || nswBack.to !== back.to) return null;
+    const dst = abbrFor(mel.tz, now);
+    const std = abbrFor(mel.tz, back.at);
+    const date = changeDate(back);
+    const local = transitionWall(back);
+    const x = shiftClock(19, 0, off, off);
+    return {
+      heading: `Is ${dst} the same as Melbourne time?`,
+      text:
+        `Yes, until ${date}. Melbourne keeps ${dst} (${fmtOffset(off)}) now, so ${fmtClock(19, 0)} ${dst} is ${hm(x)} in Melbourne, and any ${dst} time you enter shows the same clock time in Melbourne. ` +
+        `On ${date} at ${fmtClock(local.hour, local.minute, false)} local time Melbourne's clocks go back ${fmtShift(back.from, back.to)} to ${std} (${fmtOffset(back.to)}); ` +
+        `New South Wales changes on the same date, so the two still match.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
