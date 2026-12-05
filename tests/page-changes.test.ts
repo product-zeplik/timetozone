@@ -57,6 +57,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "Is AEDT the same as Melbourne time?",
     text: "Yes, until 4 Apr 2027. Melbourne keeps AEDT (UTC+11) now, so 7:00 PM AEDT is 7:00 PM in Melbourne, and any AEDT time you enter shows the same clock time in Melbourne. On 4 Apr 2027 at 03:00 local time Melbourne's clocks go back one hour to AEST (UTC+10); New South Wales changes on the same date, so the two still match.",
   },
+  "/cst-to-ist/6am": {
+    heading: "What is 6 AM CT in IST?",
+    text: "It depends on which Central clock is in force. While Central Time is on CST (1 Nov 2026 to 14 Mar 2027), 6:00 AM CT is 5:30 PM IST the same day. While it is on CDT (14 Mar 2027 – 7 Nov 2027), 6:00 AM CT is 4:30 PM IST. India does not change its clocks, so only the Central side moves.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -68,6 +72,8 @@ const JUL = Date.UTC(2027, 6, 15, 12);
  */
 const SUMMER: Record<string, string | null> = {
   "/aest-to-melbourne-time": null,
+  "/cst-to-ist/6am":
+    "It depends on which Central clock is in force. While Central Time is on CST (7 Nov 2027 to 12 Mar 2028), 6:00 AM CT is 5:30 PM IST the same day. While it is on CDT (14 Mar 2027 – 7 Nov 2027), 6:00 AM CT is 4:30 PM IST. India does not change its clocks, so only the Central side moves.",
 };
 
 describe("engine page sections", () => {

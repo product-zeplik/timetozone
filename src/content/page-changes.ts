@@ -398,6 +398,35 @@ const SECTIONS: Record<string, Builder> = {
         `New South Wales changes on the same date, so the two still match.`,
     };
   },
+  // Engine task 424: '6am ct' on the 6 am hour page (positions 7 to 10).
+  "/cst-to-ist/6am": (now) => {
+    const ct = side("cst");
+    const ist = side("ist");
+    const year = wallOf(ct, now).year;
+    const c = seasons(ct.tz, year);
+    if (!c.dst || !steady(ist.tz, year)) return null;
+    const prev = previousTransition(ct.tz, now);
+    const next = nextTransition(ct.tz, now);
+    const after = next && nextTransition(ct.tz, next.at);
+    if (!prev || !next || !after) return null;
+    // The standard and the daylight period: the one in force now, and the one that follows it.
+    const onStd = offsetMinutes(ct.tz, now) === c.winter;
+    const [std, dst] = onStd ? [[prev, next], [next, after]] : [[next, after], [prev, next]];
+    if (std[0].to !== c.winter || dst[0].to !== c.summer) return null;
+    const i = offsetMinutes(ist.tz, now);
+    const w = shiftClock(6, 0, c.winter, i);
+    const s = shiftClock(6, 0, c.summer, i);
+    const CT = genericZoneName(ct.tz, now);
+    const IST = abbrFor(ist.tz, now);
+    return {
+      heading: `What is ${hourDisplay(6)} ${CT} in ${IST}?`,
+      text:
+        `It depends on which Central clock is in force. ` +
+        `While Central Time is on ${abbrFor(ct.tz, std[0].at)} (${changeDate(std[0])} to ${changeDate(std[1])}), ${fmtClock(6, 0)} ${CT} is ${hm(w)} ${IST}${dayOr(w.day, " the same day")}. ` +
+        `While it is on ${abbrFor(ct.tz, dst[0].at)} (${changeDate(dst[0])} – ${changeDate(dst[1])}), ${fmtClock(6, 0)} ${CT} is ${hm(s)} ${IST}${dayOr(s.day)}. ` +
+        `India does not change its clocks, so only the Central side moves.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
