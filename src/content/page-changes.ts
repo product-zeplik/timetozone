@@ -427,6 +427,27 @@ const SECTIONS: Record<string, Builder> = {
         `India does not change its clocks, so only the Central side moves.`,
     };
   },
+  // Engine task 425: '4:00 kst' on /kst-to-ireland-time (position 4).
+  "/kst-to-ireland-time": (now) => {
+    const kst = side("kst");
+    const ie = side("ireland-time");
+    const year = wallOf(ie, now).year;
+    if (!steady(kst.tz, year) || !seasons(ie.tz, year).dst) return null;
+    const k = offsetMinutes(kst.tz, now);
+    const i = offsetMinutes(ie.tz, now);
+    const change = nextTransition(ie.tz, now);
+    if (!change || k - i <= 0 || k - change.to <= 0) return null;
+    const KST = abbrFor(kst.tz, now);
+    const a = shiftClock(4, 0, k, i);
+    const b = shiftClock(16, 0, k, i);
+    return {
+      heading: `What is 4:00 ${KST} in Ireland?`,
+      text:
+        `${fmtClock(4, 0)} ${KST} is ${hm(a)}${dayOr(a.day, " the same day")} in Ireland, and ${fmtClock(16, 0)} ${KST} is ${hm(b)}${dayOr(b.day, " the same day")} in Ireland, ` +
+        `while Ireland is on ${isDst(ie.tz, now) ? "summer" : "winter"} time (${fmtOffset(i)}, ${fmtDuration(k - i)} behind ${KST}). ` +
+        `From ${changeDate(change)} Ireland's clocks go ${change.to > change.from ? "forward" : "back"} and the gap is ${fmtDuration(k - change.to)}. Korea does not change its clocks.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */

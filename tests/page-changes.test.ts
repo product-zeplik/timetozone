@@ -61,6 +61,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 6 AM CT in IST?",
     text: "It depends on which Central clock is in force. While Central Time is on CST (1 Nov 2026 to 14 Mar 2027), 6:00 AM CT is 5:30 PM IST the same day. While it is on CDT (14 Mar 2027 – 7 Nov 2027), 6:00 AM CT is 4:30 PM IST. India does not change its clocks, so only the Central side moves.",
   },
+  "/kst-to-ireland-time": {
+    heading: "What is 4:00 KST in Ireland?",
+    text: "4:00 AM KST is 7:00 PM the previous day in Ireland, and 4:00 PM KST is 7:00 AM the same day in Ireland, while Ireland is on winter time (UTC+0, 9 hours behind KST). From 28 Mar 2027 Ireland's clocks go forward and the gap is 8 hours. Korea does not change its clocks.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -74,6 +78,8 @@ const SUMMER: Record<string, string | null> = {
   "/aest-to-melbourne-time": null,
   "/cst-to-ist/6am":
     "It depends on which Central clock is in force. While Central Time is on CST (7 Nov 2027 to 12 Mar 2028), 6:00 AM CT is 5:30 PM IST the same day. While it is on CDT (14 Mar 2027 – 7 Nov 2027), 6:00 AM CT is 4:30 PM IST. India does not change its clocks, so only the Central side moves.",
+  "/kst-to-ireland-time":
+    "4:00 AM KST is 8:00 PM the previous day in Ireland, and 4:00 PM KST is 8:00 AM the same day in Ireland, while Ireland is on summer time (UTC+1, 8 hours behind KST). From 31 Oct 2027 Ireland's clocks go back and the gap is 9 hours. Korea does not change its clocks.",
 };
 
 describe("engine page sections", () => {
