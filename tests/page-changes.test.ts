@@ -81,6 +81,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 9 AM Brazil time in IST?",
     text: "9:00 AM in Brasília time (BRT) is 5:30 PM IST the same day: India is 8 hours 30 minutes ahead all year, because neither country changes its clocks. 7:00 AM BRT is 3:30 PM IST, and 6:00 PM BRT is 2:30 AM IST the next day.",
   },
+  "/india-time-to-saudi-arabia-time": {
+    heading: "What is 12:30 PM KSA in India?",
+    text: "12:30 PM in Saudi Arabia (KSA) is 3:00 PM IST, and 1:30 PM KSA is 4:00 PM IST: India is 2 hours 30 minutes ahead of Saudi Arabia all year, because neither country changes its clocks. The other way, 3:00 PM IST is 12:30 PM in KSA.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -103,6 +107,7 @@ const SUMMER: Record<string, string | null> = {
   "/cet-to-riyadh-time":
     "Saudi Arabia (KSA, Asia/Riyadh) is 1 hour ahead of CEST right now and does not change its clocks: 9:00 AM CEST is 10:00 AM in KSA, 11:00 AM CEST is 12:00 PM, and 8:00 PM CEST is 9:00 PM. From 31 Oct 2027 Europe moves to CET and KSA is 2 hours ahead.",
   "/brazil-time-to-india-time": "same",
+  "/india-time-to-saudi-arabia-time": "same",
 };
 
 describe("engine page sections", () => {

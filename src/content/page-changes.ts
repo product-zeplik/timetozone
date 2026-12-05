@@ -541,6 +541,27 @@ const SECTIONS: Record<string, Builder> = {
         `${fmtClock(7, 0)} ${B} is ${hm(r7)} ${I}${dayOr(r7.day)}, and ${fmtClock(18, 0)} ${B} is ${hm(r18)} ${I}${dayOr(r18.day)}.`,
     };
   },
+  // Engine task 430: 'saudi arabia time' and 'X ksa' queries (positions 9.7 to 11).
+  "/india-time-to-saudi-arabia-time": (now) => {
+    const india = side("india-time");
+    const sa = side("saudi-arabia-time");
+    const year = wallOf(india, now).year;
+    if (!steady(india.tz, year) || !steady(sa.tz, year)) return null;
+    const i = offsetMinutes(india.tz, now);
+    const k = offsetMinutes(sa.tz, now);
+    if (i - k <= 0) return null;
+    const I = abbrFor(india.tz, now);
+    const a = shiftClock(12, 30, k, i);
+    const b = shiftClock(13, 30, k, i);
+    const back = shiftClock(15, 0, i, k);
+    return {
+      heading: `What is ${fmtClock(12, 30)} KSA in India?`,
+      text:
+        `${fmtClock(12, 30)} in Saudi Arabia (KSA) is ${hm(a)} ${I}${dayOr(a.day)}, and ${fmtClock(13, 30)} KSA is ${hm(b)} ${I}${dayOr(b.day)}: ` +
+        `India is ${fmtDuration(i - k)} ahead of Saudi Arabia all year, because neither country changes its clocks. ` +
+        `The other way, ${fmtClock(15, 0)} ${I} is ${hm(back)}${dayOr(back.day)} in KSA.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
