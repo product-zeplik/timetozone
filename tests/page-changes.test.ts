@@ -65,6 +65,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 4:00 KST in Ireland?",
     text: "4:00 AM KST is 7:00 PM the previous day in Ireland, and 4:00 PM KST is 7:00 AM the same day in Ireland, while Ireland is on winter time (UTC+0, 9 hours behind KST). From 28 Mar 2027 Ireland's clocks go forward and the gap is 8 hours. Korea does not change its clocks.",
   },
+  "/aest-to-germany-time": {
+    heading: "What is 7 PM AEST in Germany?",
+    text: "Right now Sydney is on AEDT and Germany on CET, 10 hours apart: 7:00 PM AEDT is 9:00 AM CET the same day, 4:00 PM AEDT is 6:00 AM CET, 12:00 PM AEDT is 2:00 AM CET, and 10:00 AM AEDT is midnight (12:00 AM CET). Before 10 AM in Sydney it is still the previous day in Germany: 9:00 AM AEDT is 11:00 PM CET (previous day). The gap changes to 9 hours on 28 Mar 2027 and to 8 hours on 4 Apr 2027.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -80,6 +84,8 @@ const SUMMER: Record<string, string | null> = {
     "It depends on which Central clock is in force. While Central Time is on CST (7 Nov 2027 to 12 Mar 2028), 6:00 AM CT is 5:30 PM IST the same day. While it is on CDT (14 Mar 2027 – 7 Nov 2027), 6:00 AM CT is 4:30 PM IST. India does not change its clocks, so only the Central side moves.",
   "/kst-to-ireland-time":
     "4:00 AM KST is 8:00 PM the previous day in Ireland, and 4:00 PM KST is 8:00 AM the same day in Ireland, while Ireland is on summer time (UTC+1, 8 hours behind KST). From 31 Oct 2027 Ireland's clocks go back and the gap is 9 hours. Korea does not change its clocks.",
+  "/aest-to-germany-time":
+    "Right now Sydney is on AEST and Germany on CEST, 8 hours apart: 7:00 PM AEST is 11:00 AM CEST the same day, 4:00 PM AEST is 8:00 AM CEST, 12:00 PM AEST is 4:00 AM CEST, and 8:00 AM AEST is midnight (12:00 AM CEST). Before 8 AM in Sydney it is still the previous day in Germany: 7:00 AM AEST is 11:00 PM CEST (previous day). The gap changes to 9 hours on 3 Oct 2027 and to 10 hours on 31 Oct 2027.",
 };
 
 describe("engine page sections", () => {

@@ -448,6 +448,32 @@ const SECTIONS: Record<string, Builder> = {
         `From ${changeDate(change)} Ireland's clocks go ${change.to > change.from ? "forward" : "back"} and the gap is ${fmtDuration(k - change.to)}. Korea does not change its clocks.`,
     };
   },
+  // Engine task 426: '7pm aest to germany time' and its evening and morning siblings (positions 5.7 to 6.3).
+  "/aest-to-germany-time": (now) => {
+    const au = side("aest");
+    const de = side("germany-time");
+    const a = offsetMinutes(au.tz, now);
+    const g = offsetMinutes(de.tz, now);
+    const gap = a - g;
+    // Sydney ahead by whole hours, so the hour `gap` in Sydney is midnight in Germany and the hour before it is the previous day.
+    if (gap <= 0 || gap % 60 !== 0 || gap > 12 * 60) return null;
+    const changes = gapChanges(de, au, now, 2);
+    if (changes.length < 2) return null;
+    const A = abbrFor(au.tz, now);
+    const G = abbrFor(de.tz, now);
+    const cut = gap / 60;
+    const r = (h: number) => shiftClock(h, 0, a, g);
+    const [r19, r16, r12, mid, prev] = [r(19), r(16), r(12), r(cut), r(cut - 1)];
+    if ([r19, r16, r12, mid].some((x) => x.day !== 0) || prev.day !== -1) return null;
+    return {
+      heading: `What is ${hourDisplay(19)} ${au.label} in Germany?`,
+      text:
+        `Right now Sydney is on ${A} and Germany on ${G}, ${fmtDuration(gap)} apart: ${fmtClock(19, 0)} ${A} is ${hm(r19)} ${G} the same day, ` +
+        `${fmtClock(16, 0)} ${A} is ${hm(r16)} ${G}, ${fmtClock(12, 0)} ${A} is ${hm(r12)} ${G}, and ${fmtClock(cut, 0)} ${A} is midnight (${hm(mid)} ${G}). ` +
+        `Before ${hourDisplay(cut)} in Sydney it is still the previous day in Germany: ${fmtClock(cut - 1, 0)} ${A} is ${hm(prev)} ${G} (previous day). ` +
+        `The gap changes to ${fmtDuration(changes[0].gap)} on ${changes[0].date} and to ${fmtDuration(changes[1].gap)} on ${changes[1].date}.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
