@@ -522,6 +522,25 @@ const SECTIONS: Record<string, Builder> = {
         `From ${changeDate(change)} Europe moves to ${abbrFor(cet.tz, change.at)} and KSA is ${fmtDuration(k - change.to)} ahead.`,
     };
   },
+  // Engine task 429: '9 am brazil time to ist' and its siblings (positions 8 to 9.3).
+  "/brazil-time-to-india-time": (now) => {
+    const br = side("brazil-time");
+    const india = side("india-time");
+    const year = wallOf(br, now).year;
+    if (!steady(br.tz, year) || !steady(india.tz, year)) return null;
+    const b = offsetMinutes(br.tz, now);
+    const i = offsetMinutes(india.tz, now);
+    if (i - b <= 0) return null;
+    const B = abbrFor(br.tz, now);
+    const I = abbrFor(india.tz, now);
+    const [r9, r7, r18] = [9, 7, 18].map((h) => shiftClock(h, 0, b, i));
+    return {
+      heading: `What is ${hourDisplay(9)} Brazil time in ${I}?`,
+      text:
+        `${fmtClock(9, 0)} in Brasília time (${B}) is ${hm(r9)} ${I}${dayOr(r9.day, " the same day")}: India is ${fmtDuration(i - b)} ahead all year, because neither country changes its clocks. ` +
+        `${fmtClock(7, 0)} ${B} is ${hm(r7)} ${I}${dayOr(r7.day)}, and ${fmtClock(18, 0)} ${B} is ${hm(r18)} ${I}${dayOr(r18.day)}.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
