@@ -85,6 +85,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 12:30 PM KSA in India?",
     text: "12:30 PM in Saudi Arabia (KSA) is 3:00 PM IST, and 1:30 PM KSA is 4:00 PM IST: India is 2 hours 30 minutes ahead of Saudi Arabia all year, because neither country changes its clocks. The other way, 3:00 PM IST is 12:30 PM in KSA.",
   },
+  "/ist-to-brisbane-time": {
+    heading: "What is Brisbane time in IST?",
+    text: "Subtract 4 hours 30 minutes from the Brisbane time: Brisbane (AEST, UTC+10) is 4 hours 30 minutes ahead of IST all year, because neither Queensland nor India changes its clocks. 1:30 PM in Brisbane is 9:00 AM IST, and 4:30 PM in Brisbane is 12:00 PM IST.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -108,6 +112,7 @@ const SUMMER: Record<string, string | null> = {
     "Saudi Arabia (KSA, Asia/Riyadh) is 1 hour ahead of CEST right now and does not change its clocks: 9:00 AM CEST is 10:00 AM in KSA, 11:00 AM CEST is 12:00 PM, and 8:00 PM CEST is 9:00 PM. From 31 Oct 2027 Europe moves to CET and KSA is 2 hours ahead.",
   "/brazil-time-to-india-time": "same",
   "/india-time-to-saudi-arabia-time": "same",
+  "/ist-to-brisbane-time": "same",
 };
 
 describe("engine page sections", () => {

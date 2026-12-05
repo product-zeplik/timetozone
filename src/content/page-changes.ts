@@ -562,6 +562,25 @@ const SECTIONS: Record<string, Builder> = {
         `The other way, ${fmtClock(15, 0)} ${I} is ${hm(back)}${dayOr(back.day)} in KSA.`,
     };
   },
+  // Engine task 431: 'brisbane time to ist' and its siblings (positions 9.8 to 10.3).
+  "/ist-to-brisbane-time": (now) => {
+    const ist = side("ist");
+    const bne = side("brisbane-time");
+    const year = wallOf(bne, now).year;
+    if (!steady(ist.tz, year) || !steady(bne.tz, year)) return null;
+    const i = offsetMinutes(ist.tz, now);
+    const q = offsetMinutes(bne.tz, now);
+    if (q - i <= 0) return null;
+    const IST = abbrFor(ist.tz, now);
+    const a = shiftClock(13, 30, q, i);
+    const b = shiftClock(16, 30, q, i);
+    return {
+      heading: `What is Brisbane time in ${IST}?`,
+      text:
+        `Subtract ${fmtDuration(q - i)} from the Brisbane time: Brisbane (${abbrFor(bne.tz, now)}, ${fmtOffset(q)}) is ${fmtDuration(q - i)} ahead of ${IST} all year, ` +
+        `because neither Queensland nor India changes its clocks. ${fmtClock(13, 30)} in Brisbane is ${hm(a)} ${IST}${dayOr(a.day)}, and ${fmtClock(16, 30)} in Brisbane is ${hm(b)} ${IST}${dayOr(b.day)}.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
