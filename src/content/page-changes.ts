@@ -499,6 +499,29 @@ const SECTIONS: Record<string, Builder> = {
         `From ${changeDate(change)} Spain moves to ${abbrFor(es.tz, change.at)} and the gap is ${fmtDuration(i - change.to)}; India does not change its clocks.`,
     };
   },
+  // Engine task 428: 'cet to ksa' and 'cet to saudi time' (positions 7.4 to 8.6).
+  "/cet-to-riyadh-time": (now) => {
+    const cet = side("cet");
+    const ksa = side("riyadh-time");
+    const year = wallOf(ksa, now).year;
+    if (!steady(ksa.tz, year)) return null;
+    const c = offsetMinutes(cet.tz, now);
+    const k = offsetMinutes(ksa.tz, now);
+    const change = nextTransition(cet.tz, now);
+    if (!change || k - c <= 0 || k - change.to <= 0) return null;
+    const C = abbrFor(cet.tz, now);
+    const r = (h: number) => {
+      const x = shiftClock(h, 0, c, k);
+      return `${hm(x)}${nextDay(x.day)}`;
+    };
+    return {
+      heading: `What is ${cet.label} in KSA time?`,
+      text:
+        `Saudi Arabia (KSA, ${ksa.tz}) is ${fmtDuration(k - c)} ahead of ${C} right now and does not change its clocks: ` +
+        `${fmtClock(9, 0)} ${C} is ${r(9)} in KSA, ${fmtClock(11, 0)} ${C} is ${r(11)}, and ${fmtClock(20, 0)} ${C} is ${r(20)}. ` +
+        `From ${changeDate(change)} Europe moves to ${abbrFor(cet.tz, change.at)} and KSA is ${fmtDuration(k - change.to)} ahead.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */

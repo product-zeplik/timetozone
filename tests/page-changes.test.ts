@@ -73,6 +73,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 3 PM IST in Spain?",
     text: "3:00 PM IST is 10:30 AM in Spain (CET) right now, 4 hours 30 minutes behind India. The same rule gives 4:00 PM IST = 11:30 AM CET, 5:00 PM IST = 12:30 PM CET, 7:00 PM IST = 2:30 PM CET and 9:00 PM IST = 4:30 PM CET. From 28 Mar 2027 Spain moves to CEST and the gap is 3 hours 30 minutes; India does not change its clocks.",
   },
+  "/cet-to-riyadh-time": {
+    heading: "What is CET in KSA time?",
+    text: "Saudi Arabia (KSA, Asia/Riyadh) is 2 hours ahead of CET right now and does not change its clocks: 9:00 AM CET is 11:00 AM in KSA, 11:00 AM CET is 1:00 PM, and 8:00 PM CET is 10:00 PM. From 28 Mar 2027 Europe moves to CEST and KSA is 1 hour ahead.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -92,6 +96,8 @@ const SUMMER: Record<string, string | null> = {
     "Right now Sydney is on AEST and Germany on CEST, 8 hours apart: 7:00 PM AEST is 11:00 AM CEST the same day, 4:00 PM AEST is 8:00 AM CEST, 12:00 PM AEST is 4:00 AM CEST, and 8:00 AM AEST is midnight (12:00 AM CEST). Before 8 AM in Sydney it is still the previous day in Germany: 7:00 AM AEST is 11:00 PM CEST (previous day). The gap changes to 9 hours on 3 Oct 2027 and to 10 hours on 31 Oct 2027.",
   "/ist-to-spain-time":
     "3:00 PM IST is 11:30 AM in Spain (CEST) right now, 3 hours 30 minutes behind India. The same rule gives 4:00 PM IST = 12:30 PM CEST, 5:00 PM IST = 1:30 PM CEST, 7:00 PM IST = 3:30 PM CEST and 9:00 PM IST = 5:30 PM CEST. From 31 Oct 2027 Spain moves to CET and the gap is 4 hours 30 minutes; India does not change its clocks.",
+  "/cet-to-riyadh-time":
+    "Saudi Arabia (KSA, Asia/Riyadh) is 1 hour ahead of CEST right now and does not change its clocks: 9:00 AM CEST is 10:00 AM in KSA, 11:00 AM CEST is 12:00 PM, and 8:00 PM CEST is 9:00 PM. From 31 Oct 2027 Europe moves to CET and KSA is 2 hours ahead.",
 };
 
 describe("engine page sections", () => {
