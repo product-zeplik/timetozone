@@ -474,6 +474,31 @@ const SECTIONS: Record<string, Builder> = {
         `The gap changes to ${fmtDuration(changes[0].gap)} on ${changes[0].date} and to ${fmtDuration(changes[1].gap)} on ${changes[1].date}.`,
     };
   },
+  // Engine task 427: '3 pm ist to spain time' and its afternoon siblings (positions 8.7 to 10.3).
+  "/ist-to-spain-time": (now) => {
+    const ist = side("ist");
+    const es = side("spain-time");
+    const year = wallOf(es, now).year;
+    if (!steady(ist.tz, year)) return null;
+    const i = offsetMinutes(ist.tz, now);
+    const s = offsetMinutes(es.tz, now);
+    const change = nextTransition(es.tz, now);
+    if (!change || i - s <= 0 || i - change.to <= 0) return null;
+    const IST = abbrFor(ist.tz, now);
+    const S = abbrFor(es.tz, now);
+    const r = (h: number) => {
+      const x = shiftClock(h, 0, i, s);
+      return `${hm(x)}${nextDay(x.day)}`;
+    };
+    const eq = (h: number) => `${fmtClock(h, 0)} ${IST} = ${r(h)} ${S}`;
+    return {
+      heading: `What is ${hourDisplay(15)} ${IST} in Spain?`,
+      text:
+        `${fmtClock(15, 0)} ${IST} is ${r(15)} in Spain (${S}) right now, ${fmtDuration(i - s)} behind India. ` +
+        `The same rule gives ${eq(16)}, ${eq(17)}, ${eq(19)} and ${eq(21)}. ` +
+        `From ${changeDate(change)} Spain moves to ${abbrFor(es.tz, change.at)} and the gap is ${fmtDuration(i - change.to)}; India does not change its clocks.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
