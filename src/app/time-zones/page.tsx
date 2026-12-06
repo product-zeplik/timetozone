@@ -36,6 +36,11 @@ export default function TimeZonesPage() {
       return { z, own, live: abbrFor(z.iana, now) };
     })
     .sort((a, b) => a.own - b.own || a.z.abbr.localeCompare(b.z.abbr));
+  /* The answer names the table's own first and last rows, so the range it
+     states is the one the engine computed (engine task 575: it said UTC−10
+     (HST) while the first row was SST at UTC−11). */
+  const first = rows[0];
+  const last = rows[rows.length - 1];
 
   const faqs = [
     {
@@ -61,8 +66,8 @@ export default function TimeZonesPage() {
       <Crumbs items={crumbs} />
       <h1>{H1}</h1>
       <p className="answer">
-        There are 62 commonly used time zone abbreviations, from UTC−10 (HST) to UTC+13 (NZDT). Each row below shows
-        the abbreviation, its UTC offset, the full zone name and which name is in force right now.
+        {`There are ${ZONES.length} commonly used time zone abbreviations, from ${fmtOffset(first.own)} (${first.z.abbr}) to ${fmtOffset(last.own)} (${last.z.abbr}).`}{" "}
+        Each row below shows the abbreviation, its UTC offset, the full zone name and which name is in force right now.
       </p>
 
       <section>
