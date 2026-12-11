@@ -5,6 +5,7 @@ import type { FaqItem } from "./Blocks";
 import { contentDate, contentDateLabel, type ContentFamily } from "@/seo/content-dates";
 import { homeBreadcrumbs } from "@/seo/page-jsonld";
 import { HubCopySlot } from "./HubCopySlot";
+import { HubRelatedGuidesSlot } from "./HubRelatedGuidesSlot";
 
 export interface ToolPageProps {
   h1: string;
@@ -54,6 +55,8 @@ export function ToolPage({
       <Faq items={faqs} heading={faqHeading} id="faq" />
       {/* Hub copy for this page's manifest feature: renders nothing until the owner approves copy. */}
       <HubCopySlot path={path} />
+      {/* The hub's published guides about this feature: renders nothing until the hub lists one. */}
+      <HubRelatedGuidesSlot path={path} />
       <Updated date={contentDateLabel(family)} />
       <JsonLd
         data={graph([

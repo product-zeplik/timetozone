@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HubCopySlot } from "@/components/HubCopySlot";
+import { HubRelatedGuidesSlot } from "@/components/HubRelatedGuidesSlot";
 import Link from "next/link";
 import { ZONES } from "@/data/zones";
 import { COUNTRIES, COUNTRY_BY_SLUG, REGION_BY_ENTITY } from "@/engine/entities";
@@ -133,6 +134,8 @@ export default function TimeZonesPage() {
 
       {/* Hub copy for this page's manifest feature: renders nothing until the owner approves copy. */}
       <HubCopySlot path="/time-zones" />
+      {/* The hub's published guides about this feature: renders nothing until the hub lists one. */}
+      <HubRelatedGuidesSlot path="/time-zones" />
       <Updated date={contentDateLabel("time-zones")} />
 
       <JsonLd

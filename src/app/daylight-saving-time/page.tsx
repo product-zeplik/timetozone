@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { HubCopySlot } from "@/components/HubCopySlot";
+import { HubRelatedGuidesSlot } from "@/components/HubRelatedGuidesSlot";
 import Link from "next/link";
 import { buildDstHub } from "@/content/dst";
 import { pageMeta, graph, ld } from "@/seo/meta";
@@ -72,6 +73,8 @@ export default function DstHubPage() {
 
       {/* Hub copy for this page's manifest feature: renders nothing until the owner approves copy. */}
       <HubCopySlot path="/daylight-saving-time" />
+      {/* The hub's published guides about this feature: renders nothing until the hub lists one. */}
+      <HubRelatedGuidesSlot path="/daylight-saving-time" />
       <Updated date={contentDateLabel("dst-hub")} />
 
       <JsonLd

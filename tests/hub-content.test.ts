@@ -44,7 +44,7 @@ const section = (basePath: string, pageType: string, listable: boolean) => ({
   intro: listable ? { title: `Fixture ${basePath} title`, metaDescription: "Fixture section intro.", h1: `Fixture ${basePath}`, introHtml: "<p>Fixture intro.</p>" } : null,
 });
 
-function hub(o: { entries?: Entry[]; down?: boolean; controls?: unknown[]; listable?: string[] } = {}) {
+function hub(o: { entries?: Entry[]; down?: boolean; controls?: unknown[]; listable?: string[]; relatedGuides?: Record<string, { title: string; url: string }[]> } = {}) {
   return vi.fn(async (input: RequestInfo | URL) => {
     if (o.down) throw new TypeError("fetch failed");
     const u = String(input);
@@ -54,6 +54,9 @@ function hub(o: { entries?: Entry[]; down?: boolean; controls?: unknown[]; lista
       return json({ contractVersion: 1, site: "timetozone.com", sections: (o.entries?.length ? SECTIONS : []).map(([b, t]) => section(b, t, (o.listable ?? []).includes(b))) });
     const g = /^http:\/\/hub\.test\/api\/public\/content\/timetozone\.com\/([a-z0-9-]+)$/.exec(u);
     if (g && (o.entries ?? []).some((e) => e.url.endsWith(`/guides/${g[1]}`))) return json(article(g[1]));
+    const rg = /^http:\/\/hub\.test\/api\/public\/related-guides\/timetozone\.com\/([a-z0-9-]+)(\?|$)/.exec(u);
+    // The related-guides list of one feature: empty while the site's flag is off or no guide is published.
+    if (rg) return json({ contractVersion: 1, site: "timetozone.com", featureId: rg[1], locale: "en", guides: o.relatedGuides?.[rg[1]] ?? [] });
     if (u === `${HUB}/api/public/page-controls/timetozone.com`)
       return json({ contractVersion: 1, site: "timetozone.com", generatedAt: "2026-11-13T00:00:00Z", version: "t1", controls: o.controls ?? [] });
     return new Response(JSON.stringify({ contractVersion: 1, error: "not found" }), { status: 404 });
@@ -96,12 +99,14 @@ describe("status document (/.well-known/zeplik-seo.json)", () => {
     for (const secret of ["test-secret-value-123", "abcdef0123456789", "hub.test", "hub-production"]) expect(text).not.toContain(secret);
     const doc = JSON.parse(text);
     expect(doc.site).toBe("timetozone.com");
-    expect(doc.kit.version).toBe("0.1.12");
+    expect(doc.kit.version).toBe("0.1.13");
     expect(doc.contentRoutes.map((r: { basePath: string; pageTypes: string[] }) => [r.basePath, r.pageTypes.join()])).toEqual(SECTIONS.map(([b, t]) => [b, t]));
     // Every section is hub-only: its index is seo-kit route.IndexPage.
     for (const r of doc.contentRoutes) expect(r.index).toBe(true);
     expect(doc.media).toEqual({ rendered: true, base: null });
     expect(doc.toolCopy).toEqual({ rendered: true, families: ["tool", "map", "site"] });
+    // The related-guides block on every page with a manifest feature: without this the hub never counts it.
+    expect(doc.relatedGuides).toEqual({ rendered: true, families: ["*"] });
     expect(doc.indexNow.keyPresent).toBe(true);
     expect(doc.pageControls.enabled).toBe(false);
     expect(doc.crawlerHits.enabled).toBe(false);
@@ -152,7 +157,7 @@ describe("hub sections", () => {
   });
 
   it("pages, the copy slot and the hub modules import seo-kit's server entry only (no client JS)", () => {
-    const files = ["src/seo.config.ts", "src/seo/page-controls.ts", "src/seo/content-routes.ts", "src/seo/sitemap-data.ts", "src/components/HubCopySlot.tsx", "src/app/.well-known/zeplik-seo.json/route.ts", "src/app/api/seo/revalidate/route.ts"];
+    const files = ["src/seo.config.ts", "src/seo/page-controls.ts", "src/seo/content-routes.ts", "src/seo/sitemap-data.ts", "src/components/HubCopySlot.tsx", "src/components/HubRelatedGuidesSlot.tsx", "src/app/.well-known/zeplik-seo.json/route.ts", "src/app/api/seo/revalidate/route.ts"];
     for (const [base] of SECTIONS) files.push(`src/app${base}/page.tsx`, `src/app${base}/[slug]/page.tsx`);
     for (const f of files) expect(readFileSync(f, "utf8"), f).not.toMatch(/from "@zeplik\/seo-kit(\/next|\/client)?"/);
   });
@@ -203,6 +208,60 @@ describe("hub copy slot", () => {
     for (const p of ["src/app/page.tsx", "src/app/world-clock/page.tsx", "src/app/time-zones/page.tsx", "src/app/daylight-saving-time/page.tsx"]) {
       expect(readFileSync(p, "utf8")).toMatch(/export const revalidate = 86400;/);
     }
+  });
+});
+
+describe("related-guides block", () => {
+  it("sits right after the hub copy slot on every template with manifest features", () => {
+    const tool = readFileSync("src/components/ToolPage.tsx", "utf8");
+    expect(tool).toMatch(/<HubCopySlot path=\{path\} \/>\n\s*\{\/\*[^\n]*\*\/\}\n\s*<HubRelatedGuidesSlot path=\{path\} \/>/);
+    for (const [file, path] of [["src/app/time-zones/page.tsx", "/time-zones"], ["src/app/daylight-saving-time/page.tsx", "/daylight-saving-time"]]) {
+      const src = readFileSync(file, "utf8");
+      const slot = src.indexOf(`<HubCopySlot path="${path}" />`);
+      const block = src.indexOf(`<HubRelatedGuidesSlot path="${path}" />`);
+      expect(slot, file).toBeGreaterThan(-1);
+      expect(block, file).toBeGreaterThan(slot);
+      expect(block, file).toBeLessThan(src.indexOf("<Updated"));
+    }
+    const comp = readFileSync("src/components/HubRelatedGuidesSlot.tsx", "utf8");
+    expect(comp).toMatch(/<HubRelatedGuides kit=\{hubKit\} featureId=\{featureId\} hub=\{hubDaily\}/);
+    expect(comp).toContain("hubCopyFeature(path)");
+  });
+
+  it("the status document declares it", () => {
+    expect(readFileSync("src/app/.well-known/zeplik-seo.json/route.ts", "utf8")).toMatch(/relatedGuides: \["\*"\]/);
+  });
+
+  it("renders nothing while the hub lists no guide or is down, and the feature's guides once it does", async () => {
+    const render = async (path: string, f: ReturnType<typeof hub>) => {
+      vi.resetModules();
+      vi.stubEnv("ZEPLIK_HUB_URL", HUB);
+      vi.stubGlobal("fetch", f);
+      // vitest compiles the component's JSX with the classic runtime (tsconfig keeps "preserve" for Next).
+      vi.stubGlobal("React", await import("react"));
+      const { clearRelatedGuidesMisses } = await import("@zeplik/seo-kit/server");
+      clearRelatedGuidesMisses();
+      const { HubRelatedGuidesSlot } = await import("@/components/HubRelatedGuidesSlot");
+      const { renderToStaticMarkup } = await import("react-dom/server");
+      const el = HubRelatedGuidesSlot({ path });
+      if (el === null) return "";
+      return renderToStaticMarkup(await (el.type as (p: unknown) => Promise<React.ReactElement>)(el.props));
+    };
+    const listed = { "daylight-saving-time": [{ title: "How daylight saving time works", url: "https://timetozone.com/guides/how-dst-works" }] };
+    const empty = hub();
+    expect(await render("/daylight-saving-time", empty)).toBe("");
+    expect(empty.mock.calls.some(([u]) => String(u).includes("/api/public/related-guides/timetozone.com/daylight-saving-time"))).toBe(true);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await render("/daylight-saving-time", hub({ down: true }))).toBe("");
+    const html = await render("/daylight-saving-time", hub({ relatedGuides: listed }));
+    expect(html.match(/data-hub-related-guides="daylight-saving-time"/g)).toHaveLength(1);
+    expect(html).toContain('<a href="/guides/how-dst-works">How daylight saving time works</a>');
+    expect(html).not.toMatch(/<h1|<script|application\/ld\+json/i);
+    expect(await render("/time-zones", hub({ relatedGuides: listed }))).toBe("");
+    // A page with no manifest feature gets no block and asks the hub nothing.
+    const none = hub({ relatedGuides: listed });
+    expect(await render("/pst-to-est", none)).toBe("");
+    expect(none).not.toHaveBeenCalled();
   });
 });
 

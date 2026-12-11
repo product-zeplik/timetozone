@@ -8,7 +8,9 @@ import { HUB_COPY_FAMILIES } from "@/seo/hub-copy";
  * The engine status document (seo-kit createSiteStatusHandler): what this site
  * can receive from the content hub -- the kit and core versions, the hub
  * content routes it mounts, the page families whose template carries the hub
- * copy slot, whether an IndexNow key is set, the page-control state and the
+ * copy slot, the related-guides block (relatedGuides ["*"]: every page with a
+ * manifest feature, i.e. every page a hub guide can name as its pillar, mounts
+ * it right after the slot, src/components/HubRelatedGuidesSlot.tsx), whether an IndexNow key is set, the page-control state and the
  * crawler-hit hook's state, and media: true (no Content-Security-Policy here
  * and hub pictures are plain <picture> markup, so the hub may send them).
  * Each section declares index: true (its index is seo-kit route.IndexPage). Booleans, versions and route shapes only: no key,
@@ -23,6 +25,7 @@ export const GET = createSiteStatusHandler({
   kit,
   contentRoutes: CONTENT_ROUTES.map((s) => s.route),
   toolCopy: HUB_COPY_FAMILIES,
+  relatedGuides: ["*"],
   pageControls: siteControls,
   crawlerHits: crawlerHitsState(),
   media: true,
