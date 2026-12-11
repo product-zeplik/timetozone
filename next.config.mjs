@@ -2,6 +2,38 @@ import { fileURLToPath } from "node:url";
 import { stableBuildId } from "./scripts/build-id.mjs";
 import { fetchPrevious } from "./scripts/static-carry.mjs";
 
+/**
+ * Never let the edge store a React Server Components payload under a page URL.
+ *
+ * A request carrying `RSC: 1` gets the page's RSC payload (text/x-component)
+ * instead of its HTML. Next marks that with `Vary: rsc, ...` and the ISR
+ * `s-maxage=86400`, but Cloudflare's cache keys on the URL alone and ignores
+ * Vary. So one `RSC: 1` request to a bare page URL put the payload in the edge
+ * cache for a day, and every visitor and Googlebot after it got
+ * text/x-component instead of the page. Measured live on 11 Dec 2026 on
+ * throwaway ?cachecheck= URLs: MISS on the RSC request, then HIT
+ * text/x-component for a plain request and for the Googlebot user agent.
+ *
+ * The router's own RSC fetches always carry the `_rsc` query parameter, so
+ * they have their own cache key and stay cacheable as before. Only an RSC
+ * request on the page URL itself (no `_rsc`) is the poisoning shape, and its
+ * response is marked not storable: Cache-Control for any cache, and the
+ * CDN-Cache-Control headers Cloudflare reads ahead of it. Middleware never
+ * sets Cache-Control on a page response here, and Next keeps one that is
+ * already set, so this header is the one that goes out.
+ * tests/rsc-edge-cache.test.ts guards it.
+ */
+const RSC_ON_PAGE_URL = {
+  source: "/:path*",
+  has: [{ type: "header", key: "rsc" }],
+  missing: [{ type: "query", key: "_rsc" }],
+  headers: [
+    { key: "Cache-Control", value: "private, no-store" },
+    { key: "CDN-Cache-Control", value: "no-store" },
+    { key: "Cloudflare-CDN-Cache-Control", value: "no-store" },
+  ],
+};
+
 /** @type {import('next').NextConfig} */
 const config = {
   output: "standalone",
@@ -73,6 +105,7 @@ const config = {
         source: "/brand/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      RSC_ON_PAGE_URL,
     ];
   },
 };
