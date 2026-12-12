@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { ZONE_BY_SLUG } from "@/data/zones";
-import { isHourPair, isIndexedPair } from "@/seo/gate";
+import { dstCountries, isHourPair, isIndexedPair } from "@/seo/gate";
 import { consolidatedLead } from "@/seo/consolidation";
 import { DST_GUIDE_ANCHOR, DST_GUIDE_PATH, DST_GUIDE_ZONES, PAGE_SECTION_PATHS, pageSection } from "@/content/page-changes";
 
@@ -105,6 +105,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What time is 15:20 JST in Berlin?",
     text: "15:20 JST is 07:20 in Berlin from late October to late March (CET, 8 hours behind) and 08:20 from late March to late October (CEST, 7 hours behind), because Japan keeps UTC+9 all year while Germany moves its clocks. The same rule gives 12:00 JST = 04:00 CET or 05:00 CEST, and 18:30 JST = 10:30 CET or 11:30 CEST.",
   },
+  "/daylight-saving-time/france": {
+    heading: "When is France 5 hours ahead of New York instead of 6?",
+    text: "France and the United States change their clocks on different Sundays. EU law starts summer time on the last Sunday in March and ends it on the last Sunday in October; US law starts it on the second Sunday of March and ends it on the first Sunday of November. In 2026 that gives two short gaps: from 8 to 28 March and from 25 to 31 October, Paris is 5 hours ahead of New York, not 6. Worked example: a 9:00 meeting in New York is 15:00 in Paris on 2 March 2026, 14:00 on 16 March 2026, and 15:00 again on 6 April 2026; in autumn it is 14:00 on 27 October 2026 and 15:00 on 3 November 2026.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -133,6 +137,9 @@ const SUMMER: Record<string, string | null> = {
   "/pst-to-us-time": "same",
   "/cet-to-indonesia-time": "same",
   "/jst-to-berlin-time": "same",
+  // A new year: the section follows the calendar year of the page's own schedules.
+  "/daylight-saving-time/france":
+    "France and the United States change their clocks on different Sundays. EU law starts summer time on the last Sunday in March and ends it on the last Sunday in October; US law starts it on the second Sunday of March and ends it on the first Sunday of November. In 2027 that gives two short gaps: from 14 to 27 March and from 31 October to 6 November, Paris is 5 hours ahead of New York, not 6. Worked example: a 9:00 meeting in New York is 15:00 in Paris on 8 March 2027, 14:00 on 22 March 2027, and 15:00 again on 5 April 2027; in autumn it is 14:00 on 2 November 2027 and 15:00 on 9 November 2027.",
 };
 
 describe("engine page sections", () => {
@@ -141,8 +148,13 @@ describe("engine page sections", () => {
     for (const [path, want] of Object.entries(EXPECTED)) expect(pageSection(path, NOW), path).toEqual(want);
   });
 
-  it("sits only on indexed, self-canonical pair and hour pages", () => {
+  it("sits only on indexed, self-canonical pair and hour pages, or on a DST country page", () => {
     for (const path of PAGE_SECTION_PATHS()) {
+      if (path.startsWith("/daylight-saving-time/")) {
+        expect(dstCountries(), path).toContain(path.slice("/daylight-saving-time/".length));
+        expect(readFileSync("src/app/daylight-saving-time/[country]/page.tsx", "utf8")).toMatch(/<PageSectionBlock path=\{c\.path\} \/>/);
+        continue;
+      }
       const [slug, hour] = path.slice(1).split("/");
       expect(isIndexedPair(slug), path).toBe(true);
       if (hour) expect(isHourPair(slug), path).toBe(true);

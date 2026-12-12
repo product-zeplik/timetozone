@@ -16,7 +16,7 @@
  * own conversion text, and those stay as the template renders them. SERVER ONLY.
  */
 import { sideFor } from "@/engine/entities";
-import { diffPeriods, wallOf, type Period } from "@/engine/pair";
+import { diffPeriods, instantOf, wallOf, type Period } from "@/engine/pair";
 import { abbrFor, type Side } from "@/engine/side";
 import {
   fmtClock,
@@ -696,6 +696,57 @@ const SECTIONS: Record<string, Builder> = {
         `15:20 ${JST} is ${w1} in Berlin from ${autumn} to ${spring} (${CET}, ${fmtDuration(j - b.winter)} behind) and ${s1} from ${spring} to ${autumn} (${CEST}, ${fmtDuration(j - b.summer)} behind), ` +
         `because Japan keeps ${fmtOffset(j)} all year while Germany moves its clocks. ` +
         `The same rule gives 12:00 ${JST} = ${w2} ${CET} or ${s2} ${CEST}, and 18:30 ${JST} = ${w3} ${CET} or ${s3} ${CEST}.`,
+    };
+  },
+  // Engine task 615: the US and EU mismatch weeks on /daylight-saving-time/france (crawled, not indexed).
+  "/daylight-saving-time/france": (now) => {
+    const fr = side("france-time");
+    const ny = side("new-york-time");
+    const year = wallOf(fr, now).year;
+    // New York to Paris through the year: usual gap, odd spring weeks, usual, odd autumn week, usual.
+    const periods = diffPeriods(ny, fr, year);
+    if (periods.length !== 5) return null;
+    const usual = periods[0].minutes;
+    const odd = periods[1].minutes;
+    if (periods.some((p, i) => p.minutes !== (i % 2 ? odd : usual)) || odd >= usual || usual % 60 || odd % 60) return null;
+    const euOn = transitionsInYear(fr.tz, year).find((t) => t.to > t.from);
+    const euOff = transitionsInYear(fr.tz, year).find((t) => t.to < t.from);
+    const usOn = transitionsInYear(ny.tz, year).find((t) => t.to > t.from);
+    const usOff = transitionsInYear(ny.tz, year).find((t) => t.to < t.from);
+    if (!euOn || !euOff || !usOn || !usOff) return null;
+    const rules = [ruleDay(fr.tz, euOn.at), ruleDay(fr.tz, euOff.at), ruleDay(ny.tz, usOn.at), ruleDay(ny.tz, usOff.at)];
+    if (!rules.every((r) => r.includes(" Sunday ")) || rules[0] === rules[2] || rules[1] === rules[3]) return null;
+    const of = (r: string) => r.replace(" in ", " of ");
+    const span = (p: Period) =>
+      p.startWall.month === p.endWall.month
+        ? `${p.startWall.day} to ${p.endWall.day} ${MONTHS[p.endWall.month - 1]}`
+        : `${dayMonth(p, false)} to ${dayMonth(p, true)}`;
+    // Worked example: a 9:00 meeting in New York on days before, inside and after each odd period.
+    const day = (w: Period["startWall"], add: number) => {
+      const d = new Date(Date.UTC(w.year, w.month - 1, w.day + add));
+      return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate() };
+    };
+    const meet = (x: { y: number; mo: number; d: number }) => {
+      const at = instantOf(ny, x.y, x.mo, x.d, 9, 0);
+      const p = wallOf(fr, at);
+      return { text: clock24(p.hour, p.minute), date: `${x.d} ${MONTHS[x.mo - 1]} ${x.y}`, gap: offsetMinutes(fr.tz, at) - offsetMinutes(ny.tz, at) };
+    };
+    const ex = [
+      meet(day(periods[1].startWall, -6)),
+      meet(day(periods[1].startWall, 8)),
+      meet(day(periods[2].startWall, 8)),
+      meet(day(periods[3].startWall, 2)),
+      meet(day(periods[4].startWall, 2)),
+    ];
+    if (ex.some((e, i) => e.gap !== (i === 1 || i === 3 ? odd : usual))) return null;
+    return {
+      heading: `When is France ${odd / 60} hours ahead of New York instead of ${usual / 60}?`,
+      text:
+        `France and the United States change their clocks on different Sundays. ` +
+        `EU law starts summer time on ${rules[0]} and ends it on ${rules[1]}; US law starts it on ${of(rules[2])} and ends it on ${of(rules[3])}. ` +
+        `In ${year} that gives two short gaps: from ${span(periods[1])} and from ${span(periods[3])}, Paris is ${odd / 60} hours ahead of New York, not ${usual / 60}. ` +
+        `Worked example: a 9:00 meeting in New York is ${ex[0].text} in Paris on ${ex[0].date}, ${ex[1].text} on ${ex[1].date}, and ${ex[2].text} again on ${ex[2].date}; ` +
+        `in autumn it is ${ex[3].text} on ${ex[3].date} and ${ex[4].text} on ${ex[4].date}.`,
     };
   },
 };
