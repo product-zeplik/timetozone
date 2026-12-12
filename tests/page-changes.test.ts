@@ -89,6 +89,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is Brisbane time in IST?",
     text: "Subtract 4 hours 30 minutes from the Brisbane time: Brisbane (AEST, UTC+10) is 4 hours 30 minutes ahead of IST all year, because neither Queensland nor India changes its clocks. 1:30 PM in Brisbane is 9:00 AM IST, and 4:30 PM in Brisbane is 12:00 PM IST.",
   },
+  "/pst-to-est/1am": {
+    heading: "What is 1 PM PST in EST?",
+    text: "1:00 PM Pacific Time is 4:00 PM Eastern Time. Pacific and Eastern time are 3 hours apart all year, because both switch to daylight saving time on the same dates, so 1:00 PM PDT is also 4:00 PM EDT.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -113,6 +117,7 @@ const SUMMER: Record<string, string | null> = {
   "/brazil-time-to-india-time": "same",
   "/india-time-to-saudi-arabia-time": "same",
   "/ist-to-brisbane-time": "same",
+  "/pst-to-est/1am": "same",
 };
 
 describe("engine page sections", () => {

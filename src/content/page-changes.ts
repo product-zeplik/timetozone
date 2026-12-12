@@ -173,6 +173,9 @@ function gapChanges(a: Side, b: Side, now: number, count: number): { date: strin
   return out;
 }
 
+/** True when `a` and `b` keep one gap all through `year` (both change clocks on the same dates, or neither does). */
+const oneGap = (a: Side, b: Side, year: number) => diffPeriods(a, b, year).length === 1;
+
 /* ----------------------------------------------------------------- sections */
 
 type Builder = (now: number) => PageSection | null;
@@ -579,6 +582,26 @@ const SECTIONS: Record<string, Builder> = {
       text:
         `Subtract ${fmtDuration(q - i)} from the Brisbane time: Brisbane (${abbrFor(bne.tz, now)}, ${fmtOffset(q)}) is ${fmtDuration(q - i)} ahead of ${IST} all year, ` +
         `because neither Queensland nor India changes its clocks. ${fmtClock(13, 30)} in Brisbane is ${hm(a)} ${IST}${dayOr(a.day)}, and ${fmtClock(16, 30)} in Brisbane is ${hm(b)} ${IST}${dayOr(b.day)}.`,
+    };
+  },
+  // Engine task 799: '1pm pst to est' on the 1 am hour page (position 8.6).
+  "/pst-to-est/1am": (now) => {
+    const pt = side("pst");
+    const et = side("est");
+    const year = wallOf(pt, now).year;
+    const p = seasons(pt.tz, year);
+    const e = seasons(et.tz, year);
+    const gap = e.winter - p.winter;
+    // "3 hours apart all year": both observe daylight saving time, by the same amount, on the same dates.
+    if (!p.dst || !e.dst || gap <= 0 || e.summer - p.summer !== gap || !oneGap(pt, et, year)) return null;
+    const w = shiftClock(13, 0, p.winter, e.winter);
+    const s = shiftClock(13, 0, p.summer, e.summer);
+    const PST = abbrFor(pt.tz, midWinter(year));
+    return {
+      heading: `What is ${hourDisplay(13)} ${PST} in ${abbrFor(et.tz, midWinter(year))}?`,
+      text:
+        `${fmtClock(13, 0)} Pacific Time is ${hm(w)}${dayOr(w.day)} Eastern Time. Pacific and Eastern time are ${fmtDuration(gap)} apart all year, ` +
+        `because both switch to daylight saving time on the same dates, so ${fmtClock(13, 0)} ${abbrFor(pt.tz, midSummer(year))} is also ${hm(s)} ${abbrFor(et.tz, midSummer(year))}${dayOr(s.day)}.`,
     };
   },
 };
