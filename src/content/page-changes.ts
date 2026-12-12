@@ -173,6 +173,13 @@ function gapChanges(a: Side, b: Side, now: number, count: number): { date: strin
   return out;
 }
 
+/** `2:00 to 3:00 PM`, `11:00 AM to 12:00 PM`: a 12-hour range that says AM or PM once when both ends share it. */
+function clockRange(a: { h: number; m: number }, b: { h: number; m: number }): string {
+  const x = hm(a);
+  const y = hm(b);
+  return x.slice(-2) === y.slice(-2) ? `${x.slice(0, -3)} to ${y}` : `${x} to ${y}`;
+}
+
 /** True when `a` and `b` keep one gap all through `year` (both change clocks on the same dates, or neither does). */
 const oneGap = (a: Side, b: Side, year: number) => diffPeriods(a, b, year).length === 1;
 
@@ -602,6 +609,30 @@ const SECTIONS: Record<string, Builder> = {
       text:
         `${fmtClock(13, 0)} Pacific Time is ${hm(w)}${dayOr(w.day)} Eastern Time. Pacific and Eastern time are ${fmtDuration(gap)} apart all year, ` +
         `because both switch to daylight saving time on the same dates, so ${fmtClock(13, 0)} ${abbrFor(pt.tz, midSummer(year))} is also ${hm(s)} ${abbrFor(et.tz, midSummer(year))}${dayOr(s.day)}.`,
+    };
+  },
+  // Engine task 801: Pacific time ranges ('2-3 pm pst' in other US zones) on /pst-to-us-time (positions 9 to 11).
+  "/pst-to-us-time": (now) => {
+    const pt = side("pst");
+    const zones = [side("mst"), side("cst"), side("est")];
+    const az = side("arizona-time");
+    const year = wallOf(pt, now).year;
+    const p = seasons(pt.tz, year);
+    const az0 = seasons(az.tz, year);
+    const mt = seasons(zones[0].tz, year);
+    // "The gaps stay the same in daylight saving time": every zone moves with Pacific, on the same dates.
+    if (!p.dst || !zones.every((z) => seasons(z.tz, year).dst && oneGap(pt, z, year))) return null;
+    // "Except in Arizona, which keeps Mountain Standard Time all year".
+    if (!steady(az.tz, year) || az0.winter !== mt.winter) return null;
+    const at = (z: Side, h: number) => shiftClock(h, 0, p.winter, seasons(z.tz, year).winter);
+    const [m, c, e] = zones.map((z) => [at(z, 14), at(z, 15)]);
+    const e11 = at(zones[2], 11);
+    if ([...m, ...c, ...e, e11].some((x) => x.day !== 0)) return null;
+    return {
+      heading: `What is ${hourDisplay(14).replace(/ [AP]M$/, "")}-${hourDisplay(15)} ${abbrFor(pt.tz, midWinter(year))} in other US time zones?`,
+      text:
+        `${clockRange({ h: 14, m: 0 }, { h: 15, m: 0 })} Pacific Time is ${clockRange(m[0], m[1])} Mountain, ${clockRange(c[0], c[1])} Central and ${clockRange(e[0], e[1])} Eastern Time. ` +
+        `Likewise ${fmtClock(11, 0)} Pacific is ${hm(e11)} Eastern. The gaps stay the same in daylight saving time, except in Arizona, which keeps Mountain Standard Time all year.`,
     };
   },
 };

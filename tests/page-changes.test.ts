@@ -93,6 +93,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 1 PM PST in EST?",
     text: "1:00 PM Pacific Time is 4:00 PM Eastern Time. Pacific and Eastern time are 3 hours apart all year, because both switch to daylight saving time on the same dates, so 1:00 PM PDT is also 4:00 PM EDT.",
   },
+  "/pst-to-us-time": {
+    heading: "What is 2-3 PM PST in other US time zones?",
+    text: "2:00 to 3:00 PM Pacific Time is 3:00 to 4:00 PM Mountain, 4:00 to 5:00 PM Central and 5:00 to 6:00 PM Eastern Time. Likewise 11:00 AM Pacific is 2:00 PM Eastern. The gaps stay the same in daylight saving time, except in Arizona, which keeps Mountain Standard Time all year.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -118,6 +122,7 @@ const SUMMER: Record<string, string | null> = {
   "/india-time-to-saudi-arabia-time": "same",
   "/ist-to-brisbane-time": "same",
   "/pst-to-est/1am": "same",
+  "/pst-to-us-time": "same",
 };
 
 describe("engine page sections", () => {
