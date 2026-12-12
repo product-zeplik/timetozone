@@ -635,6 +635,33 @@ const SECTIONS: Record<string, Builder> = {
         `Likewise ${fmtClock(11, 0)} Pacific is ${hm(e11)} Eastern. The gaps stay the same in daylight saving time, except in Arizona, which keeps Mountain Standard Time all year.`,
     };
   },
+  // Engine task 800: exact CET times ('18:10 cet in indonesia') on /cet-to-indonesia-time (positions 7.5 to 11).
+  "/cet-to-indonesia-time": (now) => {
+    const cet = side("cet");
+    // Indonesia's three zones: WIB (Jakarta), WITA (Bali and Makassar), WIT (Jayapura).
+    const wib = side("jakarta-time");
+    const wita = side("bali-time");
+    const wit = side("jayapura-time");
+    const year = wallOf(cet, now).year;
+    const c = seasons(cet.tz, year);
+    if (!c.dst || ![wib, wita, wit].every((z) => steady(z.tz, year))) return null;
+    const off = (z: Side) => offsetMinutes(z.tz, now);
+    const t = (h: number, m: number, from: number, z: Side) => shiftClock(h, m, from, off(z));
+    const fmt = (x: { h: number; m: number }) => clock24(x.h, x.m);
+    const WIB = abbrFor(wib.tz, now);
+    const CET = abbrFor(cet.tz, midWinter(year));
+    const [w1, w2, w3] = [wib, wita, wit].map((z) => t(18, 10, c.winter, z));
+    const [s1, s2, s3] = [wib, wita, wit].map((z) => t(18, 10, c.summer, z));
+    const x = t(20, 0, c.winter, wib);
+    const y = t(13, 0, c.winter, wib);
+    return {
+      heading: `What is 18:10 ${CET} in Indonesia?`,
+      text:
+        `In winter (${CET}, ${fmtOffset(c.winter)}), 18:10 ${CET} is ${fmt(w1)}${nextDay(w1.day)} in Jakarta (${WIB}), ${fmt(w2)} in Bali and Makassar (WITA) and ${fmt(w3)} in Jayapura (WIT). ` +
+        `In summer (${abbrFor(cet.tz, midSummer(year))}, ${fmtOffset(c.summer)}) each answer is ${spelledHours(c.summer - c.winter)} earlier: ${fmt(s1)} ${WIB}, ${fmt(s2)} WITA, ${fmt(s3)} WIT. ` +
+        `The same rule gives 20:00 ${CET} = ${fmt(x)} ${WIB}${nextDay(x.day)}, and 13:00 ${CET} = ${fmt(y)} ${WIB}${nextDay(y.day)}. Indonesia does not change its clocks.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
