@@ -101,6 +101,10 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
     heading: "What is 18:10 CET in Indonesia?",
     text: "In winter (CET, UTC+1), 18:10 CET is 00:10 the next day in Jakarta (WIB), 01:10 in Bali and Makassar (WITA) and 02:10 in Jayapura (WIT). In summer (CEST, UTC+2) each answer is one hour earlier: 23:10 WIB, 00:10 WITA, 01:10 WIT. The same rule gives 20:00 CET = 02:00 WIB the next day, and 13:00 CET = 19:00 WIB. Indonesia does not change its clocks.",
   },
+  "/jst-to-berlin-time": {
+    heading: "What time is 15:20 JST in Berlin?",
+    text: "15:20 JST is 07:20 in Berlin from late October to late March (CET, 8 hours behind) and 08:20 from late March to late October (CEST, 7 hours behind), because Japan keeps UTC+9 all year while Germany moves its clocks. The same rule gives 12:00 JST = 04:00 CET or 05:00 CEST, and 18:30 JST = 10:30 CET or 11:30 CEST.",
+  },
 };
 
 const JUL = Date.UTC(2027, 6, 15, 12);
@@ -128,6 +132,7 @@ const SUMMER: Record<string, string | null> = {
   "/pst-to-est/1am": "same",
   "/pst-to-us-time": "same",
   "/cet-to-indonesia-time": "same",
+  "/jst-to-berlin-time": "same",
 };
 
 describe("engine page sections", () => {

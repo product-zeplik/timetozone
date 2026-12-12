@@ -662,6 +662,42 @@ const SECTIONS: Record<string, Builder> = {
         `The same rule gives 20:00 ${CET} = ${fmt(x)} ${WIB}${nextDay(x.day)}, and 13:00 ${CET} = ${fmt(y)} ${WIB}${nextDay(y.day)}. Indonesia does not change its clocks.`,
     };
   },
+  // Engine task 798: exact JST times ('15:20 jst in berlin') on /jst-to-berlin-time (positions 4 to 6.5).
+  "/jst-to-berlin-time": (now) => {
+    const jst = side("jst");
+    const berlin = side("berlin-time");
+    const year = wallOf(berlin, now).year;
+    const b = seasons(berlin.tz, year);
+    if (!b.dst || !steady(jst.tz, year)) return null;
+    const j = offsetMinutes(jst.tz, now);
+    const changes = transitionsInYear(berlin.tz, year);
+    const forward = changes.find((t) => t.to > t.from);
+    const back = changes.find((t) => t.to < t.from);
+    if (!forward || !back || j - b.winter <= 0 || j - b.summer <= 0) return null;
+    // "late March", "late October": both changes fall in the last week of their month.
+    const late = (t: Transition) => {
+      const w = transitionWall(t);
+      const days = new Date(Date.UTC(w.year, w.month, 0)).getUTCDate();
+      return w.day > days - 7 ? `late ${MONTHS[w.month - 1]}` : null;
+    };
+    const [spring, autumn] = [late(forward), late(back)];
+    if (!spring || !autumn) return null;
+    const JST = abbrFor(jst.tz, now);
+    const CET = abbrFor(berlin.tz, midWinter(year));
+    const CEST = abbrFor(berlin.tz, midSummer(year));
+    const w = (h: number, m: number) => shiftClock(h, m, j, b.winter);
+    const s = (h: number, m: number) => shiftClock(h, m, j, b.summer);
+    const all = [w(15, 20), s(15, 20), w(12, 0), s(12, 0), w(18, 30), s(18, 30)];
+    if (all.some((x) => x.day !== 0)) return null;
+    const [w1, s1, w2, s2, w3, s3] = all.map((x) => clock24(x.h, x.m));
+    return {
+      heading: `What time is 15:20 ${JST} in Berlin?`,
+      text:
+        `15:20 ${JST} is ${w1} in Berlin from ${autumn} to ${spring} (${CET}, ${fmtDuration(j - b.winter)} behind) and ${s1} from ${spring} to ${autumn} (${CEST}, ${fmtDuration(j - b.summer)} behind), ` +
+        `because Japan keeps ${fmtOffset(j)} all year while Germany moves its clocks. ` +
+        `The same rule gives 12:00 ${JST} = ${w2} ${CET} or ${s2} ${CEST}, and 18:30 ${JST} = ${w3} ${CET} or ${s3} ${CEST}.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
