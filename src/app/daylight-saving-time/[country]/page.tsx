@@ -5,6 +5,7 @@ import { dstCountries } from "@/seo/gate";
 import { pageMeta, graph, ld } from "@/seo/meta";
 import { Answer, Crumbs, Faq, JsonLd, Related, Updated } from "@/components/Blocks";
 import { Ad } from "@/components/Ad";
+import { PageSectionBlock } from "@/components/PageChanges";
 import { fmtOffset, fmtShift } from "@/engine/tz";
 import { contentDate, contentDateLabel } from "@/seo/content-dates";
 
@@ -58,6 +59,8 @@ export default async function DstCountryPage({ params }: Params) {
           ))}
         </section>
       ))}
+
+      <PageSectionBlock path={c.path} />
 
       <Ad slot="dstc-1" lazy={false} />
 
