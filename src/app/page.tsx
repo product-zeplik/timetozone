@@ -83,8 +83,11 @@ export default function HomePage() {
               the moment the page is rendered. Nothing is hard-coded: no “EST = UTC−5”, no table of daylight saving
               dates that goes stale next spring. That matters for the cases most converters get wrong — the three
               weeks each March when the United States has moved its clocks and Europe has not, the half-hour zones
-              (India UTC+5:30, Nepal UTC+5:45, Newfoundland UTC−3:30), Arizona and Hawaii staying on standard time all
-              year, and the southern hemisphere running summer time in December.
+              (India UTC+5:30, Nepal UTC+5:45, Newfoundland UTC−3:30),{" "}
+              <Link href="/time-zone-map/usa" prefetch={false}>
+                Arizona and Hawaii staying on standard time all year
+              </Link>
+              , and the southern hemisphere running summer time in December.
             </p>
             <p>
               Pages work without JavaScript: the answer sentence, the 24-hour conversion table and the FAQ are all in
@@ -102,6 +105,14 @@ export default function HomePage() {
               ·{" "}
               <Link href="/daylight-saving-time" prefetch={false}>
                 When do the clocks change?
+              </Link>{" "}
+              ·{" "}
+              <Link href="/time-calculator" prefetch={false}>
+                Calculate the time difference between two zones
+              </Link>{" "}
+              ·{" "}
+              <Link href="/unix-timestamp-converter" prefetch={false}>
+                Convert a Unix timestamp to a date
               </Link>
             </p>
           </section>
