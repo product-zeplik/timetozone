@@ -34,6 +34,19 @@ const RSC_ON_PAGE_URL = {
   ],
 };
 
+/**
+ * HSTS (rulebook 8.2: one host, HTTPS with HSTS). Production only, so staging,
+ * previews and local runs never pin a browser to HTTPS on their host. One year,
+ * and deliberately without includeSubDomains or preload: those reach every
+ * subdomain of timetozone.com and the preload list is hard to leave.
+ * headers() is compiled at `next build`, where the Dockerfile sets SITE_ENV.
+ * tests/hsts.test.ts guards it.
+ */
+export const HSTS_VALUE = "max-age=31536000";
+function hstsHeaders() {
+  return process.env.SITE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: HSTS_VALUE }] : [];
+}
+
 /** @type {import('next').NextConfig} */
 const config = {
   output: "standalone",
@@ -88,6 +101,7 @@ const config = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "geolocation=(), camera=(), microphone=()" },
+          ...hstsHeaders(),
         ],
       },
       {
