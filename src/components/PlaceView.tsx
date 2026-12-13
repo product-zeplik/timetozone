@@ -215,7 +215,20 @@ export function MultiZoneView({ c }: { c: MultiZoneContent }) {
   );
 }
 
-export function ZoneView({ c }: { c: ZoneContent }) {
+/**
+ * `whereExtra` and `conversionsExtra` are optional slots at the end of the "Where it is used" and
+ * conversion sections, filled by src/app/zones/[abbr]/page.tsx (the zone family's own file), so a
+ * zone-only line never re-dates the place pages that share this component. Absent, they render nothing.
+ */
+export function ZoneView({
+  c,
+  whereExtra,
+  conversionsExtra,
+}: {
+  c: ZoneContent;
+  whereExtra?: React.ReactNode;
+  conversionsExtra?: React.ReactNode;
+}) {
   return (
     <>
       <Crumbs items={c.crumbs} />
@@ -248,6 +261,7 @@ export function ZoneView({ c }: { c: ZoneContent }) {
             <LinkList items={c.cities} cols tight />
           </>
         ) : null}
+        {whereExtra}
       </section>
 
       <section>
@@ -270,6 +284,7 @@ export function ZoneView({ c }: { c: ZoneContent }) {
               <LinkList items={c.moreConversions} cols tight />
             </details>
           ) : null}
+          {conversionsExtra}
         </section>
       ) : null}
 
