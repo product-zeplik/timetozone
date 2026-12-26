@@ -17,7 +17,7 @@ import {
   fmtShift,
 } from "@/engine/tz";
 import { abbrFor, applySameRegionRule, zoneSide } from "@/engine/side";
-import { convertAt, diffMinutes, diffPeriods, table24, workOverlap, aheadBehind, directionPhrase, wallOf } from "@/engine/pair";
+import { convertAt, diffMinutes, diffPeriods, table24, workOverlap, aheadBehind, directionPhrase, offsetGroups, wallOf } from "@/engine/pair";
 import { parsePair, pairFromKeys, sideFor } from "@/engine/entities";
 import { ZONES, ZONE_BY_SLUG } from "@/data/zones";
 
@@ -458,4 +458,17 @@ describe("tz.ts — the moment the clocks change", () => {
       expect(fmtClock(w.hour, w.minute, false)).toBe(hour);
     });
   }
+});
+
+describe("offsetGroups", () => {
+  it("keeps a zone without DST apart from one that changes, and merges zones on one rule", () => {
+    // 15 Jan 2026: Regina and Winnipeg both read UTC−6, but Winnipeg had a clock change in 2026.
+    const g = offsetGroups(["America/Toronto", "America/Detroit", "America/Winnipeg", "America/Regina"], Date.UTC(2026, 0, 15, 12));
+    expect(g.map((x) => x.tzs)).toEqual([["America/Toronto", "America/Detroit"], ["America/Winnipeg"], ["America/Regina"]]);
+    expect(g[0].offset).toBe(-300);
+    expect(g[2].dst).toBeNull();
+  });
+  it("one zone, one group", () => {
+    expect(offsetGroups(["Asia/Kolkata", "Asia/Kolkata"], JAN)).toHaveLength(1);
+  });
 });

@@ -14,6 +14,7 @@ import {
   transitionWall,
   zonedToUtc,
   transitionsInYear,
+  seasonalOffsets,
   type Wall,
 } from "./tz";
 import { sideAbbr, sideOffset, type Side } from "./side";
@@ -306,3 +307,43 @@ export function bestCompromise(from: Side, to: Side, ms: number = Date.now()): {
 }
 
 export { offsetMinutes };
+
+/* ------------------------------------------------------------ offset groups */
+
+export interface OffsetGroup {
+  /** The IANA ids on this clock, in the order they were given (the first stands for the group). */
+  tzs: string[];
+  /** Winter (standard) offset in minutes, and the daylight offset, or null without DST (seasonalOffsets). */
+  std: number;
+  dst: number | null;
+  /** The offset in force at the instant asked. */
+  offset: number;
+}
+
+/**
+ * The distinct clocks among `tzs` at instant `ms`. Two zones share a group only when they keep the same
+ * offset at `ms`, the same winter and summer offsets that year AND the same next clock change, so a zone
+ * without daylight saving time is never folded into one that changes (America/Regina beside
+ * America/Winnipeg: both UTC−6 in January, an hour apart in July), and one that has stopped changing is
+ * never folded into one that has not. Groups come out in the order of their first zone.
+ */
+export function offsetGroups(tzs: string[], ms: number): OffsetGroup[] {
+  const year = new Date(ms).getUTCFullYear();
+  const bySig = new Map<string, OffsetGroup>();
+  const out: OffsetGroup[] = [];
+  for (const tz of tzs) {
+    const { std, dst } = seasonalOffsets(tz, year);
+    const offset = offsetMinutes(tz, ms);
+    const next = nextTransition(tz, ms);
+    const sig = `${std}|${dst}|${offset}|${next ? `${next.at}>${next.to}` : "-"}`;
+    const g = bySig.get(sig);
+    if (g) {
+      if (!g.tzs.includes(tz)) g.tzs.push(tz);
+      continue;
+    }
+    const ng: OffsetGroup = { tzs: [tz], std, dst, offset };
+    bySig.set(sig, ng);
+    out.push(ng);
+  }
+  return out;
+}
