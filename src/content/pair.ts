@@ -13,6 +13,7 @@ import {
   diffMinutes,
   diffPeriods,
   dstInfo,
+  offsetGroups,
   rowText,
   table24,
   wallOf,
@@ -30,6 +31,7 @@ import {
   hourLabel,
   nextTransition,
   offsetMinutes,
+  transitionsInYear,
 } from "@/engine/tz";
 import type { ParsedPair } from "@/engine/entities";
 import { pairFromKeys } from "@/engine/entities";
@@ -40,7 +42,7 @@ import type { FaqItem, RelatedGroup } from "@/components/Blocks";
 import { templateV2 } from "@/seo/template-flags";
 import { buildHourValue, buildPairValue, type HourValue, type PairValue } from "./value";
 import { nearestCities, placeOfSide } from "./locality";
-import { COUNTRY_BY_SLUG } from "@/engine/entities";
+import { COUNTRY_BY_SLUG, PLACES, REGIONS, countryLabel, type Country } from "@/engine/entities";
 
 export interface PairContent {
   slug: string;
@@ -79,8 +81,45 @@ export interface PairContent {
   validUntil: number | null;
   isHourPair: boolean;
   diffMinutesNow: number;
+  /**
+   * One block per country side whose zones keep more than one UTC offset: the page's own example
+   * conversion, worked out for every clock the country keeps (empty for every other pair).
+   */
+  countryClocks: CountryClocks[];
   /** Template v2 (src/seo/template-flags.ts): computed per-pair value blocks; null while the flag is off. */
   v2: PairValue | null;
+}
+
+export interface ClockRow {
+  /** Regions (provinces, states) whose main zone keeps this clock, largest first. */
+  regions: { name: string; href: string }[];
+  moreRegions: number;
+  /** The largest cities in the data on this clock, when no region names it. */
+  cities: { name: string; href: string }[];
+  abbr: string;
+  offsetText: string;
+  /** What the clock does next: "UTC−4 from 14 Mar 2027", "all year", "no clock change ahead". */
+  season: string;
+  /** The example's result on this clock: a time ("4:00 AM") or a time and the other side ("5:00 PM GMT"). */
+  result: string;
+  shift: number;
+  /** The clock the page's answer uses. */
+  main: boolean;
+}
+
+export interface CountryClocks {
+  /** Which side of the pair the country is. */
+  side: "from" | "to";
+  name: string;
+  lead: string;
+  areaHeading: string;
+  clockHeading: string;
+  resultHeading: string;
+  rows: ClockRow[];
+  /** Offsets the IANA data gives the country that no region or city in the data keeps, as text. */
+  unnamed: string[];
+  /** The country's time zones page (/time-zone/{slug}). */
+  zonesHref: string;
 }
 
 const WORK_NOTE = "Today's date. Highlighted rows are 9 AM–5 PM in both places.";
@@ -207,6 +246,115 @@ function dstBulletsFor(sides: Side[], now: number): string[] {
       n.fromOffset
     )}) to ${n.toAbbr} (${fmtOffset(n.toOffset)}).`;
   });
+}
+
+/* ------------------------------------------------------ several clocks */
+
+function countryOfSide(side: Side): Country | undefined {
+  if (side.kind !== "country") return undefined;
+  const parts = (side.href ?? "").split("/").filter(Boolean);
+  return parts.length === 2 ? COUNTRY_BY_SLUG.get(parts[1]) : undefined;
+}
+
+/**
+ * What a clock does next, from the engine: "UTC−4 from 14 Mar 2027", or "all year" for a zone that has not
+ * changed within the last 400 days and will not within the next 400, or "no clock change ahead" for one
+ * that changed this year and changes no more (the tz database's permanent-time switches).
+ */
+function seasonText(tz: string, ms: number): string {
+  const clock: Side = { key: tz, kind: "city", label: tz, long: tz, tz };
+  const info = dstInfo(clock, ms);
+  if (info.next) return `${fmtOffset(info.next.toOffset)} from ${info.next.dateText}`;
+  const y = new Date(ms).getUTCFullYear();
+  const recent = [...transitionsInYear(tz, y - 1), ...transitionsInYear(tz, y)].some((t) => t.at <= ms && ms - t.at < 400 * 86_400_000);
+  return recent ? "no clock change ahead" : "all year";
+}
+
+/** A region's cities sit under its slug without the "-state" suffix a name clash added (place.ts slugOfRegion). */
+const regionCitySlug = (slug: string) => (slug.endsWith("-state") ? slug.slice(0, -6) : slug);
+
+/**
+ * The page's example conversion on every clock of a country side that keeps more than one UTC offset.
+ * A country's answer can only use one of its clocks (its main zone), which leaves a reader in Vancouver or
+ * Halifax with the wrong hour; this works the same 9:00 AM example out for each offset group, from the engine.
+ * Groups are named by the regions whose main zone keeps them, else by the cities on them; a group the data
+ * places no region or city on is counted and named by its offset only (in a note under the table).
+ */
+export function countryClocks(p: ParsedPair, which: "from" | "to", now: number): CountryClocks | null {
+  const side = which === "from" ? p.from : p.to;
+  const country = countryOfSide(side);
+  if (!country || !country.multiZone || country.zones.length < 2) return null;
+  const groups = offsetGroups([side.tz, ...country.zones], now);
+  if (groups.length < 2) return null;
+
+  const name = countryLabel(country);
+  const w = wallOf(p.from, now);
+  const hour = 9;
+  const regionPop = (slug: string) =>
+    PLACES.reduce((n, q) => (q.countrySlug === country.slug && q.regionSlug === regionCitySlug(slug) ? n + q.pop : n), 0);
+  const regions = REGIONS.filter((r) => r.countrySlug === country.slug)
+    .map((r) => ({ r, pop: regionPop(r.slug) }))
+    .sort((a, b) => b.pop - a.pop || a.r.name.localeCompare(b.r.name));
+  const cities = PLACES.filter((q) => q.countrySlug === country.slug).sort((a, b) => b.pop - a.pop);
+
+  const rows: (ClockRow & { offset: number; order: number })[] = [];
+  const unnamed: { text: string; offset: number }[] = [];
+  groups.forEach((g, order) => {
+    const inGroup = new Set(g.tzs);
+    const regs = regions.filter(({ r }) => inGroup.has(r.primary)).map(({ r }) => ({ name: r.name, href: `/time/${r.countrySlug}/${r.slug}` }));
+    // Cities only where no region names the clock: a region is placed by its main zone, which the data gets
+    // right, while a single city's zone is where the city data errs most (it files Natal, Rio Grande do Norte,
+    // under Amazonas on Manaus time).
+    const cits = regs.length
+      ? []
+      : cities.filter((q) => inGroup.has(q.tz)).slice(0, 3).map((q) => ({ name: q.name, href: `/time/${q.countrySlug}/${q.slug}` }));
+    if (!regs.length && !cits.length) {
+      const tz0 = g.tzs[0];
+      unnamed.push({ text: `${fmtOffset(g.offset)}, ${seasonText(tz0, now)}`, offset: g.offset });
+      return;
+    }
+    const tz = g.tzs[0];
+    const clock: Side = { key: tz, kind: "city", label: tz, long: tz, tz };
+    const c = which === "to" ? convertAt(p.from, clock, w.year, w.month, w.day, hour, 0) : convertAt(clock, p.to, w.year, w.month, w.day, hour, 0);
+    const offset = offsetMinutes(tz, c.instant);
+    const season = seasonText(tz, c.instant);
+    rows.push({
+      regions: regs.slice(0, 3),
+      moreRegions: Math.max(0, regs.length - 3),
+      cities: cits,
+      abbr: which === "to" ? c.toAbbr : c.fromAbbr,
+      offsetText: fmtOffset(offset),
+      season,
+      result: which === "to" ? fmtClock(c.toH, c.toM) : `${fmtClock(c.toH, c.toM)} ${c.toAbbr}`,
+      shift: c.shift,
+      main: inGroup.has(side.tz),
+      offset,
+      order,
+    });
+  });
+  if (rows.length < 2) return null;
+  // East to west, the way the country's clocks run; equal offsets keep the data's order (main zone first).
+  rows.sort((a, b) => b.offset - a.offset || a.order - b.order);
+  unnamed.sort((a, b) => b.offset - a.offset);
+
+  const total = rows.length + unnamed.length;
+  const date = fmtDate(w);
+  const example = convertAt(p.from, p.to, w.year, w.month, w.day, hour, 0);
+  const lead =
+    which === "to"
+      ? `The IANA time zone data lists ${total} different clocks for ${name}. The answer above uses the main one; here is ${fmtClock(hour, 0)} ${example.fromAbbr} on ${date} on each of them:`
+      : `The IANA time zone data lists ${total} different clocks for ${name}. The answer above uses the main one; here is ${fmtClock(hour, 0)} local time on ${date} on each of them, in ${tLabel(p.to)}:`;
+  return {
+    side: which,
+    name,
+    lead,
+    areaHeading: "Where",
+    clockHeading: "Clock",
+    resultHeading: which === "to" ? `${fmtClock(hour, 0)} ${example.fromAbbr} is` : `${fmtClock(hour, 0)} local is`,
+    rows: rows.map(({ offset: _o, order: _r, ...r }) => r),
+    unnamed: unnamed.map((u) => u.text),
+    zonesHref: `/time-zone/${country.slug}`,
+  };
 }
 
 /* ---------------------------------------------------------------- buildPair */
@@ -435,7 +583,8 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
     crumbs: crumbsFor(p, `${A} to ${B}`),
     intro1,
     intro2,
-    tableHeading: `${A} to ${B} time conversion table`,
+    // "PST to Germany Time conversion table", not "... Germany Time time conversion table".
+    tableHeading: /\btime$/i.test(B) ? `${A} to ${B} conversion table` : `${A} to ${B} time conversion table`,
     tableNote: WORK_NOTE,
     rows,
     tableDate,
@@ -456,6 +605,7 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
     validUntil: validUntilFor(from, to, now),
     isHourPair: hourPair,
     diffMinutesNow: ab.minutes,
+    countryClocks: (["from", "to"] as const).map((w) => countryClocks(p, w, now)).filter((x): x is CountryClocks => x !== null),
     v2: templateV2() ? buildPairValue(p, now) : null,
   };
 }

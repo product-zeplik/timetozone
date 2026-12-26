@@ -7,7 +7,7 @@ import { ExtensionCta } from "./ExtensionCta";
 import { fmtClock, fmtDuration } from "@/engine/tz";
 import { graph, ld } from "@/seo/meta";
 import { zoneNote } from "@/content/labels";
-import type { HourContent, PairContent } from "@/content/pair";
+import type { CountryClocks, HourContent, PairContent } from "@/content/pair";
 import { directionPhrase, type Row } from "@/engine/pair";
 import { HourValueBlocks, PairValueBlocks } from "./ValueBlocks";
 import { TEMPLATE_V2_VERSION } from "@/seo/template-flags";
@@ -65,6 +65,66 @@ function HoursGrid({ rows, A, B, date }: { rows: Row[]; A: string; B: string; da
   );
 }
 
+/**
+ * A country side with several UTC offsets: the answer's example on each of its clocks, straight after the
+ * answer so a reader on a secondary clock (Vancouver, Halifax, Perth) is not left with the main clock's hour.
+ */
+function CountryClocksTable({ k }: { k: CountryClocks }) {
+  return (
+    <section className="flush clocks" aria-label={`${k.name} clocks`}>
+      <p className="lead">{k.lead}</p>
+      <div className="tablewrap">
+        <table className="tbl">
+          <thead>
+            <tr>
+              <th scope="col">{k.areaHeading}</th>
+              <th scope="col">{k.clockHeading}</th>
+              <th scope="col">{k.resultHeading}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {k.rows.map((r, i) => (
+              <tr key={i}>
+                <th scope="row" className="wide">
+                  {(r.regions.length ? r.regions : r.cities).map((g, j) => (
+                    <span key={g.href}>
+                      {j ? ", " : ""}
+                      <Link href={g.href} prefetch={false}>
+                        {g.name}
+                      </Link>
+                    </span>
+                  ))}
+                  {r.moreRegions ? ` and ${r.moreRegions} more` : ""}
+                  {r.main ? <span className="sub">Main clock, used in the answer</span> : null}
+                </th>
+                <td>
+                  {r.abbr === r.offsetText ? r.offsetText : `${r.abbr} (${r.offsetText})`}
+                  <span className="sub">{r.season}</span>
+                </td>
+                <td className="t">
+                  {r.result}
+                  {r.shift ? <span className="sub">{shiftText(r.shift)}</span> : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {k.unnamed.length ? (
+        <p className="note">
+          {k.unnamed.length === 1 ? "One more offset" : `${k.unnamed.length} more offsets`} in the IANA time zone
+          data for {k.name} ({k.unnamed.join("; ")}) {k.unnamed.length === 1 ? "covers" : "cover"} small areas with no
+          city in our data:{" "}
+          <Link href={k.zonesHref} prefetch={false}>
+            see every {k.name} time zone
+          </Link>
+          .
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 export function PairView({ c }: { c: PairContent }) {
   const noteFrom = zoneNote(c.from);
   const noteTo = zoneNote(c.to);
@@ -75,6 +135,9 @@ export function PairView({ c }: { c: PairContent }) {
       <Crumbs items={c.crumbs} />
       <h1>{c.h1}</h1>
       <Answer text={c.answer} />
+      {c.countryClocks.map((k) => (
+        <CountryClocksTable key={k.side} k={k} />
+      ))}
 
       <Converter initial={[c.from, c.to]} reverseHref={c.reverseHref} validUntil={c.validUntil} heading={c.h1} />
 
