@@ -84,9 +84,48 @@ function signature(tz) {
 
 /* ------------------------------------------------------------- city source */
 
+/**
+ * Rows of city-timezones that are corrupted copies of another row: the same city (same name, and the same
+ * population except for Natal) filed under a province hundreds of kilometres away, on that province's clock.
+ * The real row is in the dataset too, so the copy is dropped and the real one keeps the city's page. Each entry
+ * must match exactly one row, or the build stops: a dataset update that fixes or moves one must be looked at.
+ */
+const CITY_DUPLICATES = [
+  // Natal is the capital of Rio Grande do Norte (America/Fortaleza, -5.78, -35.24 in the same dataset);
+  // this copy sits at -6.98, -60.27 in the Amazon forest on Manaus time.
+  { iso2: "BR", city: "Natal", province: "Amazonas", timezone: "America/Manaus" },
+  // Crato is in Ceará (America/Fortaleza); this copy has the identical population, in Amazonas on Manaus time.
+  { iso2: "BR", city: "Crato", province: "Amazonas", timezone: "America/Manaus" },
+  // Vila Velha is in Espírito Santo (America/Sao_Paulo); this copy has the identical population, in Amapá.
+  { iso2: "BR", city: "Vila Velha", province: "Amapá", timezone: "America/Belem" },
+];
+const isDuplicateRow = (c) =>
+  CITY_DUPLICATES.some(
+    (d) => c.iso2 === d.iso2 && c.city_ascii === d.city && c.province === d.province && c.timezone === d.timezone
+  );
+for (const d of CITY_DUPLICATES) {
+  const n = cityTimezones.cityMapping.filter(
+    (c) => c && c.iso2 === d.iso2 && c.city_ascii === d.city && c.province === d.province && c.timezone === d.timezone
+  ).length;
+  if (n !== 1) throw new Error(`CITY_DUPLICATES: ${d.city}, ${d.province} matches ${n} rows, expected 1`);
+}
+
+/**
+ * Province names that city-timezones (Natural Earth) carries corrupted. The display name comes from the
+ * region's ISO 3166-2 entry; the slug stays the one the raw name gives, so no URL changes.
+ */
+const PROVINCE_NAME_FIX = {
+  // ISO 3166-2 RU-MAG "Magadanskaja oblast'": the province of Magadan, Susuman, Palatka.
+  "RU|Maga Buryatdan": "Magadan Oblast",
+  // ISO 3166-2 RU-MOS "Moskovskaja oblast'": the province of Podolsk, Noginsk, Serpukhov.
+  "RU|Moskovsskaya": "Moscow Oblast",
+};
+const provinceName = (iso2, province) => PROVINCE_NAME_FIX[iso2 + "|" + province] || province;
+
 /** every city in the dataset, zones normalised to modern IANA ids */
 const ALL_CITIES = cityTimezones.cityMapping
   .filter((c) => c && c.iso2 && c.timezone)
+  .filter((c) => !isDuplicateRow(c))
   .map((c) => ({ ...c, timezone: modernZone(c.timezone) }))
   .filter((c) => c.timezone)
   .sort((a, b) => (b.pop || 0) - (a.pop || 0));
@@ -152,12 +191,39 @@ const RANKED = `IN US GB JP AU PH CA CN KR DE NG AE SG PK FR NZ IT ES MX BR KE I
   " "
 );
 
+/**
+ * A country's zone list in countries-and-timezones comes from tzdata's zone1970.tab, whose rows list every
+ * country whose clocks have agreed with a zone since 1970. That files Asia/Tokyo under Australia (the row
+ * "JP,AU Asia/Tokyo Eyre Bird Observatory") and Asia/Bangkok under Vietnam ("north Vietnam"), so the
+ * Australia page named Japan Standard Time. A zone whose home country (the row's first code) is another
+ * country stays in a country's list only when the country names it with an IANA id of its own (a link such
+ * as America/Atikokan in Canada for America/Panama, the one-country zone.tab assignment) or the city data
+ * places cities of the country on it (Crimea on Europe/Simferopol in Ukraine). A country with no other zone
+ * keeps what it has.
+ */
+const ALL_TZ = ct.getAllTimezones({ deprecated: true });
+const ownLinks = new Map(); // "iso2|canonical zone" -> true when the country has its own IANA id for it
+for (const t of Object.values(ALL_TZ)) {
+  if (!t.aliasOf) continue;
+  for (const iso of t.countries || []) ownLinks.set(iso + "|" + t.aliasOf, true);
+}
+const droppedZones = [];
+function ownZones(iso2, zones) {
+  const own = zones.filter((z) => {
+    const home = ALL_TZ[z] && ALL_TZ[z].countries && ALL_TZ[z].countries[0];
+    return !home || home === iso2 || ownLinks.has(iso2 + "|" + z) || popByCountryZone.has(iso2 + "|" + z);
+  });
+  if (!own.length) return zones;
+  for (const z of zones) if (!own.includes(z)) droppedZones.push(`${iso2} ${z}`);
+  return own;
+}
+
 const countries = [];
 for (const raw of Object.values(ct.getAllCountries())) {
-  const zones = [...new Set((raw.timezones || []).map(modernZone).filter(Boolean))];
+  const iso2 = raw.id;
+  const zones = ownZones(iso2, [...new Set((raw.timezones || []).map(modernZone).filter(Boolean))]);
   if (!zones.length) continue; // HM: Heard Island, no zones
 
-  const iso2 = raw.id;
   const name = NAME_OVERRIDE[iso2] || raw.name;
   const slug = SLUG_OVERRIDE[iso2] || slugify(name);
 
@@ -247,7 +313,7 @@ for (const { raw, country, base } of cityRows) {
     countrySlug: country.slug,
     countryName: country.name,
     countryShort: country.short,
-    region: raw.province || "",
+    region: raw.province ? provinceName(country.iso2, raw.province) : "",
     regionSlug: raw.province ? slugify(raw.province) : "",
     tz: raw.timezone,
     pop: raw.pop,
@@ -299,7 +365,8 @@ for (const agg of regionAgg.values()) {
   // clash with a city slug in the same country -> "-state" + " State" (docs/14 #7)
   const clash = usedCitySlugInCountry.has(country.iso2 + "|" + base);
   const slug = clash ? `${base}-state` : base;
-  const name = clash ? `${agg.name} State` : agg.name;
+  const shown = provinceName(agg.iso2, agg.name); // the slug keeps the raw name: no URL changes
+  const name = clash ? `${shown} State` : shown;
 
   let entity = slug;
   if (usedEntity.has(entity)) entity = `${slug}-${country.slug}`;
@@ -381,6 +448,7 @@ console.log(
   `${countries.length} countries, ${regions.length} regions, ${places.length} cities, ${keywords.length} keywords, tzdata ${meta.tzdata}`
 );
 console.log(`multi-zone US states: ${multiUS.join(" ")}`);
+console.log(`zones dropped as another country's: ${droppedZones.join(", ") || "none"}`);
 console.log(
   `sizes(KB): countries ${sizes.countries}, regions ${sizes.regions}, places ${sizes.places}, keywords ${sizes.keywords}`
 );

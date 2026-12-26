@@ -91,6 +91,14 @@ const config = {
       { source: "/daylight-savings-time/:country", destination: `${dst}/:country`, permanent: true },
       { source: "/daylight-savings/:country", destination: `${dst}/:country`, permanent: true },
       { source: "/dst", destination: dst, permanent: true },
+      // Data corrections of 26 Dec 2026 (scripts/build-data.mjs). City pages of copies the city data filed
+      // in the wrong state: the real city now holds the plain slug, so its suffixed page moves there.
+      { source: "/time/brazil/natal-rio-grande-do-norte", destination: "/time/brazil/natal", statusCode: 301 },
+      { source: "/time/brazil/vila-velha-espirito-santo", destination: "/time/brazil/vila-velha", statusCode: 301 },
+      { source: "/time/brazil/crato-amazonas", destination: "/time/brazil/crato", statusCode: 301 },
+      // Without the Crozet clock (Asia/Dubai, zone1970.tab only) the French Southern Territories keep one
+      // offset, so the multi-zone page goes to the territory's time page.
+      { source: "/time-zone/french-southern-territories", destination: "/time/french-southern-territories", statusCode: 301 },
     ];
   },
   async headers() {

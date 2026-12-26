@@ -71,6 +71,17 @@ export function countryLabel(c: Country): string {
   return c.iso2 === "US" ? "US" : c.short;
 }
 
+/** Countries whose name takes "the" in a sentence ("for the US", "in the Netherlands"), by ISO code. */
+const TAKES_THE = new Set([
+  "US", "GB", "AE", "NL", "PH", "BS", "CZ", "DO", "CF", "CD", "CG", "GM", "KM", "MV", "SC", "VA",
+  "AX", "BQ", "IO", "KY", "CC", "CK", "FK", "FO", "TF", "MH", "MP", "SB", "GS", "TC", "UM", "VG", "VI",
+]);
+/** countryLabel as it reads inside a sentence: "the US", "the UK", "Canada". */
+export function countryInSentence(c: Country): string {
+  const label = countryLabel(c);
+  return TAKES_THE.has(c.iso2) ? `the ${label}` : label;
+}
+
 export function countrySide(c: Country): Side {
   return {
     key: countryKey(c),
@@ -161,6 +172,11 @@ export const PAIR_ALIASES: Record<string, string> = {
   // the keyword map had "ast to est" (720/mo, CA) pointing at /ast-to-est,
   // which 404ed. AST is Atlantic Standard Time here, as zones.ts records.
   ast: "at",
+  // City entities that left with the city data's misfiled copies (scripts/build-data.mjs CITY_DUPLICATES):
+  // the real city now holds the plain entity.
+  "natal-rio-grande-do-norte-time": "natal-time",
+  "vila-velha-espirito-santo-time": "vila-velha-time",
+  "crato-amazonas-time": "crato-time",
 };
 for (const z of ZONES) if (z.pairAlias) PAIR_ALIASES[z.slug] = z.pairAlias;
 

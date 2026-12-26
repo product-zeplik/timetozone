@@ -113,7 +113,7 @@ function CountryClocksTable({ k }: { k: CountryClocks }) {
       {k.unnamed.length ? (
         <p className="note">
           {k.unnamed.length === 1 ? "One more offset" : `${k.unnamed.length} more offsets`} in the IANA time zone
-          data for {k.name} ({k.unnamed.join("; ")}) {k.unnamed.length === 1 ? "covers" : "cover"} small areas with no
+          data for {k.nameInSentence} ({k.unnamed.join("; ")}) {k.unnamed.length === 1 ? "covers" : "cover"} small areas with no
           city in our data:{" "}
           <Link href={k.zonesHref} prefetch={false}>
             see every {k.name} time zone

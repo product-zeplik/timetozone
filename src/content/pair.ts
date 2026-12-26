@@ -42,7 +42,7 @@ import type { FaqItem, RelatedGroup } from "@/components/Blocks";
 import { templateV2 } from "@/seo/template-flags";
 import { buildHourValue, buildPairValue, type HourValue, type PairValue } from "./value";
 import { nearestCities, placeOfSide } from "./locality";
-import { COUNTRY_BY_SLUG, PLACES, REGIONS, countryLabel, type Country } from "@/engine/entities";
+import { COUNTRY_BY_SLUG, PLACES, REGIONS, countryInSentence, countryLabel, type Country } from "@/engine/entities";
 
 export interface PairContent {
   slug: string;
@@ -111,6 +111,8 @@ export interface CountryClocks {
   /** Which side of the pair the country is. */
   side: "from" | "to";
   name: string;
+  /** The name inside a sentence, with its article where it takes one ("the US"). */
+  nameInSentence: string;
   lead: string;
   areaHeading: string;
   clockHeading: string;
@@ -288,6 +290,7 @@ export function countryClocks(p: ParsedPair, which: "from" | "to", now: number):
   if (groups.length < 2) return null;
 
   const name = countryLabel(country);
+  const nameIn = countryInSentence(country);
   const w = wallOf(p.from, now);
   const hour = 9;
   const regionPop = (slug: string) =>
@@ -303,8 +306,8 @@ export function countryClocks(p: ParsedPair, which: "from" | "to", now: number):
     const inGroup = new Set(g.tzs);
     const regs = regions.filter(({ r }) => inGroup.has(r.primary)).map(({ r }) => ({ name: r.name, href: `/time/${r.countrySlug}/${r.slug}` }));
     // Cities only where no region names the clock: a region is placed by its main zone, which the data gets
-    // right, while a single city's zone is where the city data errs most (it files Natal, Rio Grande do Norte,
-    // under Amazonas on Manaus time).
+    // right, while a single city's zone is where the city data errs most (it filed copies of Natal, Crato and
+    // Vila Velha in the wrong state; scripts/build-data.mjs drops those).
     const cits = regs.length
       ? []
       : cities.filter((q) => inGroup.has(q.tz)).slice(0, 3).map((q) => ({ name: q.name, href: `/time/${q.countrySlug}/${q.slug}` }));
@@ -342,11 +345,12 @@ export function countryClocks(p: ParsedPair, which: "from" | "to", now: number):
   const example = convertAt(p.from, p.to, w.year, w.month, w.day, hour, 0);
   const lead =
     which === "to"
-      ? `The IANA time zone data lists ${total} different clocks for ${name}. The answer above uses the main one; here is ${fmtClock(hour, 0)} ${example.fromAbbr} on ${date} on each of them:`
-      : `The IANA time zone data lists ${total} different clocks for ${name}. The answer above uses the main one; here is ${fmtClock(hour, 0)} local time on ${date} on each of them, in ${tLabel(p.to)}:`;
+      ? `The IANA time zone data lists ${total} different clocks for ${nameIn}. The answer above uses the main one; here is ${fmtClock(hour, 0)} ${example.fromAbbr} on ${date} on each of them:`
+      : `The IANA time zone data lists ${total} different clocks for ${nameIn}. The answer above uses the main one; here is ${fmtClock(hour, 0)} local time on ${date} on each of them, in ${tLabel(p.to)}:`;
   return {
     side: which,
     name,
+    nameInSentence: nameIn,
     lead,
     areaHeading: "Where",
     clockHeading: "Clock",
