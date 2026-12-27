@@ -1,11 +1,12 @@
 import { SITE, abs } from "@/site";
 import { ZONES } from "@/data/zones";
-import { COUNTRIES, PLACES, REGIONS } from "@/engine/entities";
+import { COUNTRIES, PLACES, REGIONS, parsePair } from "@/engine/entities";
 import { dstCountries, hourPairs, indexedPairs, multiZoneEntities } from "@/seo/gate";
 import { isConsolidated } from "@/seo/consolidation";
 import { hourLabel } from "@/engine/tz";
 import { TOOL_LINKS } from "@/content/nav";
-import { contentDate, type ContentFamily } from "@/seo/content-dates";
+import { contentDate, type ContentFamily, type ContentPage } from "@/seo/content-dates";
+import { hasCountryClocks } from "@/content/pair";
 import { siteControls } from "@/seo/page-controls";
 import { HUB_SECTIONS, sectionOf } from "@/seo/hub-sections";
 import { hubDaily, hubKit } from "@/seo/hub";
@@ -59,9 +60,10 @@ export type SitemapEntry = {
 export function sitemapEntries(id: number): SitemapEntry[] {
   if (!SITE.isProduction) return [];
 
-  const entry = (path: string, priority: number, family: ContentFamily): SitemapEntry => ({
+  const entry = (path: string, priority: number, family: ContentFamily, page: ContentPage = {}): SitemapEntry => ({
     url: abs(path),
-    lastModified: contentDate(family),
+    // The page's own date: its family's, or later where a scoped commit dated its path or sub-family.
+    lastModified: contentDate(family, { path, ...page }),
     changeFrequency: "daily",
     priority,
   });
@@ -77,9 +79,17 @@ export function sitemapEntries(id: number): SitemapEntry[] {
       for (const e of multiZoneEntities()) out.push(entry(`/time-zone/${e.slug}`, 0.6, "multi-zone"));
       return out;
     }
-    case 1:
+    case 1: {
       // Never-shown duplicates canonicalise to their lead and stay out (owner decision, 29 Nov 2026).
-      return [...indexedPairs()].filter((slug) => !isConsolidated(slug)).sort().map((slug) => entry(`/${slug}`, 0.8, "pair"));
+      const now = Date.now();
+      return [...indexedPairs()]
+        .filter((slug) => !isConsolidated(slug))
+        .sort()
+        .map((slug) => {
+          const p = parsePair(slug);
+          return entry(`/${slug}`, 0.8, "pair", { subfamily: p && hasCountryClocks(p, now) ? "pair-multizone" : null });
+        });
+    }
     case 2: {
       const out: SitemapEntry[] = [];
       for (const pair of hourPairs()) {

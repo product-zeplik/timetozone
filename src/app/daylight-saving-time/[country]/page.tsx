@@ -81,10 +81,10 @@ export default async function DstCountryPage({ params }: Params) {
 
       <Faq items={c.faqs} heading={`Daylight saving time in ${c.country.short}: FAQ`} id="faq" />
 
-      <Updated date={contentDateLabel("dst-country")} />
+      <Updated date={contentDateLabel("dst-country", { path: c.path })} />
 
       <JsonLd
-        data={graph([ld.breadcrumbs(c.crumbs), ld.faqPage(c.faqs), ld.webPage(c.title, c.path, c.description, contentDate("dst-country"))])}
+        data={graph([ld.breadcrumbs(c.crumbs), ld.faqPage(c.faqs), ld.webPage(c.title, c.path, c.description, contentDate("dst-country", { path: c.path }))])}
       />
     </>
   );

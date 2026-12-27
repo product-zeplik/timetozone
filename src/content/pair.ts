@@ -361,6 +361,14 @@ export function countryClocks(p: ParsedPair, which: "from" | "to", now: number):
   };
 }
 
+/**
+ * Whether a pair page renders the per-clock table (buildPair's countryClocks is not empty): the pages of
+ * sub-family pair-multizone in seo/content-dates.json, so the sitemap dates them as the page does.
+ */
+export function hasCountryClocks(p: ParsedPair, now: number = Date.now()): boolean {
+  return countryClocks(p, "from", now) !== null || countryClocks(p, "to", now) !== null;
+}
+
 /* ---------------------------------------------------------------- buildPair */
 
 export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Converter from "./Converter";
 import { Ad } from "./Ad";
-import { contentDate, contentDateLabel } from "@/seo/content-dates";
+import { contentDate, contentDateLabel, pairDatePage } from "@/seo/content-dates";
 import { Answer, Crumbs, Faq, JsonLd, Legend, LinkList, Related, Updated } from "./Blocks";
 import { ExtensionCta } from "./ExtensionCta";
 import { fmtClock, fmtDuration } from "@/engine/tz";
@@ -220,14 +220,14 @@ export function PairView({ c }: { c: PairContent }) {
 
       <ExtensionCta />
 
-      <Updated date={contentDateLabel("pair")} />
+      <Updated date={contentDateLabel("pair", pairDatePage(c))} />
 
       <JsonLd
         data={graph([
           ld.breadcrumbs(c.crumbs),
           ld.webApplication(`${c.A} to ${c.B} converter`, c.description, c.path),
           ld.faqPage(c.faqs.map((f) => ({ q: f.q, a: f.a }))),
-          ld.webPage(c.title, c.path, c.description, contentDate("pair")),
+          ld.webPage(c.title, c.path, c.description, contentDate("pair", pairDatePage(c))),
         ])}
       />
     </>

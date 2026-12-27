@@ -91,7 +91,7 @@ export function PlaceView({ c, locality }: { c: PlaceContent; locality?: Localit
         </section>
       ))}
 
-      <Updated date={contentDateLabel("place")} />
+      <Updated date={contentDateLabel("place", { path: c.path })} />
 
       <JsonLd
         data={graph([
@@ -105,7 +105,7 @@ export function PlaceView({ c, locality }: { c: PlaceContent; locality?: Localit
             kind: c.jsonLdKind,
           }),
           ld.faqPage(c.faqs),
-          ld.webPage(c.title, c.path, c.description, contentDate("place")),
+          ld.webPage(c.title, c.path, c.description, contentDate("place", { path: c.path })),
         ])}
       />
     </>

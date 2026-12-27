@@ -202,13 +202,13 @@ export function MultiZoneView({ c }: { c: MultiZoneContent }) {
         </Link>
       </p>
 
-      <Updated date={contentDateLabel("multi-zone")} />
+      <Updated date={contentDateLabel("multi-zone", { path: c.path })} />
 
       <JsonLd
         data={graph([
           ld.breadcrumbs(c.crumbs),
           ld.faqPage(c.faqs),
-          ld.webPage(c.title, c.path, c.description, contentDate("multi-zone")),
+          ld.webPage(c.title, c.path, c.description, contentDate("multi-zone", { path: c.path })),
         ])}
       />
     </>
@@ -297,13 +297,13 @@ export function ZoneView({
 
       <Faq items={c.faqs} heading={`${c.zone.abbr} FAQ`} id="faq" />
 
-      <Updated date={contentDateLabel("zone")} />
+      <Updated date={contentDateLabel("zone", { path: c.path })} />
 
       <JsonLd
         data={graph([
           ld.breadcrumbs(c.crumbs),
           ld.faqPage(c.faqs),
-          ld.webPage(c.title, c.path, c.description, contentDate("zone")),
+          ld.webPage(c.title, c.path, c.description, contentDate("zone", { path: c.path })),
         ])}
       />
     </>
