@@ -111,6 +111,31 @@ for (const d of CITY_DUPLICATES) {
 }
 
 /**
+ * Rows of city-timezones filed on the zone their area used before tzdata gave it a zone of its own. The dataset
+ * predates both zones, so the city kept its old clock's id. Each entry must match exactly one row, or the build
+ * stops: a dataset update that fixes or moves one must be looked at.
+ */
+const CITY_ZONE_FIX = [
+  // tzdata 2022g split America/Ciudad_Juarez from America/Ojinaga: on 2022-11-30 "the strip's western part,
+  // represented by Ciudad Juárez, switches from -06 all year to -07/-06 with US DST rules, like El Paso, TX"
+  // (tz NEWS). The dataset still files the city on America/Ojinaga, the strip's Central zone (CST/CDT), so
+  // /time-zone/mexico listed it under CST at UTC−6 beside an America/Ciudad_Juarez row on MST.
+  { iso2: "MX", city: "Ciudad Juarez", province: "Chihuahua", from: "America/Ojinaga", to: "America/Ciudad_Juarez" },
+  // tzdata 2017a: "Chile's Region of Magallanes moves from -04/-03 to -03 year-round. Its clocks diverge from
+  // America/Santiago starting 2017-05-13 at 23:00, hiving off a new zone America/Punta_Arenas" (tz NEWS). The
+  // dataset files Punta Arenas on America/Santiago, so its page gave Santiago's clock changes.
+  { iso2: "CL", city: "Punta Arenas", province: "Magallanes y Antártica Chilena", from: "America/Santiago", to: "America/Punta_Arenas" },
+];
+const zoneFix = (c) =>
+  CITY_ZONE_FIX.find((d) => c.iso2 === d.iso2 && c.city_ascii === d.city && c.province === d.province && c.timezone === d.from);
+for (const d of CITY_ZONE_FIX) {
+  const n = cityTimezones.cityMapping.filter(
+    (c) => c && c.iso2 === d.iso2 && c.city_ascii === d.city && c.province === d.province && c.timezone === d.from
+  ).length;
+  if (n !== 1) throw new Error(`CITY_ZONE_FIX: ${d.city}, ${d.province} matches ${n} rows, expected 1`);
+}
+
+/**
  * Province names that city-timezones (Natural Earth) carries corrupted. The display name comes from the
  * region's ISO 3166-2 entry; the slug stays the one the raw name gives, so no URL changes.
  */
@@ -126,7 +151,7 @@ const provinceName = (iso2, province) => PROVINCE_NAME_FIX[iso2 + "|" + province
 const ALL_CITIES = cityTimezones.cityMapping
   .filter((c) => c && c.iso2 && c.timezone)
   .filter((c) => !isDuplicateRow(c))
-  .map((c) => ({ ...c, timezone: modernZone(c.timezone) }))
+  .map((c) => ({ ...c, timezone: modernZone(zoneFix(c)?.to ?? c.timezone) }))
   .filter((c) => c.timezone)
   .sort((a, b) => (b.pop || 0) - (a.pop || 0));
 

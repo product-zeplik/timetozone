@@ -6,6 +6,10 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRY_BY_ISO, PLACES, REGIONS, countryInSentence, parsePair } from "@/engine/entities";
 import { buildPair } from "@/content/pair";
+import { buildMultiZone, resolveMultiZone } from "@/content/place";
+import { abbrFor } from "@/engine/side";
+import { seasonalOffsets } from "@/engine/tz";
+import { multiZoneEntities } from "@/seo/gate";
 
 const country = (iso2: string) => {
   const c = COUNTRY_BY_ISO.get(iso2);
@@ -74,5 +78,44 @@ describe("country names inside a sentence", () => {
     const k = buildPair(p, Date.UTC(2027, 0, 15, 12)).countryClocks[0];
     expect(k.lead).toContain("different clocks for the US.");
     expect(k.name).toBe("US");
+  });
+});
+
+/**
+ * City rows filed on the zone their area used before tzdata gave it its own (29 Dec 2026, engine task 1025):
+ * /time-zone/mexico put Ciudad Juarez under CST (America/Ojinaga, UTC−6) beside an America/Ciudad_Juarez row on
+ * MST with no city of its own. tz NEWS 2022g: the city "switches from -06 all year to -07/-06 with US DST rules".
+ */
+describe("cities on the zone tzdata made for them", () => {
+  it("Ciudad Juarez follows America/Ciudad_Juarez, Punta Arenas America/Punta_Arenas", () => {
+    expect(PLACES.find((p) => p.slug === "ciudad-juarez" && p.countrySlug === "mexico")?.tz).toBe("America/Ciudad_Juarez");
+    expect(PLACES.find((p) => p.slug === "punta-arenas" && p.countrySlug === "chile")?.tz).toBe("America/Punta_Arenas");
+  });
+  it("the engine has Ciudad Juarez on Mountain time with US DST, and Punta Arenas on one offset all year", () => {
+    const s = seasonalOffsets("America/Ciudad_Juarez", 2027);
+    expect(s).toEqual({ std: -420, dst: -360 });
+    expect(abbrFor("America/Ciudad_Juarez", Date.UTC(2027, 0, 15, 12))).toBe("MST");
+    expect(abbrFor("America/Ciudad_Juarez", Date.UTC(2027, 6, 15, 12))).toBe("MDT");
+    expect(seasonalOffsets("America/Punta_Arenas", 2027).dst).toBeNull();
+  });
+  it("/time-zone/mexico names Ciudad Juarez once, in the Mountain (MST/MDT) row", () => {
+    const now = Date.UTC(2027, 0, 15, 12);
+    const c = buildMultiZone(resolveMultiZone("mexico")!, now);
+    const rows = c.zoneRows.filter((r) => r.cities.some((x) => x.name === "Ciudad Juarez"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ tz: "America/Ciudad_Juarez", abbr: "MST", offsetText: "UTC−7" });
+    expect(c.zoneRows.find((r) => r.tz === "America/Ciudad_Juarez")?.cities.length).toBeGreaterThan(0);
+  });
+  it("no multi-zone page lists a city in two zone rows", () => {
+    const now = Date.UTC(2027, 0, 15, 12);
+    for (const e of multiZoneEntities()) {
+      const c = buildMultiZone(resolveMultiZone(e.slug)!, now);
+      const seen = new Map<string, string>();
+      for (const r of c.zoneRows)
+        for (const x of r.cities) {
+          expect(seen.get(x.href), `${e.slug}: ${x.name}`).toBeUndefined();
+          seen.set(x.href, r.tz);
+        }
+    }
   });
 });
