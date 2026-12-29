@@ -144,6 +144,26 @@ export const SCOPED = {
   },
 };
 
+// 29 Dec 2026: four fact corrections, each naming the pages whose main content it changed (link lists do not
+// count), from rendering all 11,350 page contents before and after the commit at 29 Dec 2026 12:00 UTC. The
+// lists run to thousands of pair pages, so each sits in seo/content-dates-scoped/<sha>.txt (one path per line).
+const SCOPED_FILES = [
+  // Zone pages: the daylight-saving statement comes from the engine (31 zone pages; WET/CLT's summer name on the
+  // Portugal, Spain, Faroe and Chile pages, /time-zones and /time-zone-map).
+  "851bdf58d142ddafa695878cc736421ce051256b",
+  // Data: Ciudad Juarez on America/Ciudad_Juarez, Punta Arenas on America/Punta_Arenas (engine task 1025).
+  "c78b0f726775b8fa2152b65278c8191c970ea30c",
+  // Zone regions: British Columbia, Alberta and Manitoba keep one clock all year (engine tasks 1018, 1020-1022).
+  "3bfba32e446b2dc46ad2f0a2ee2f3409948079dd",
+  // Pair pages: the gap changes as often as the engine says, for the side that changes (engine task 1019).
+  "320819225f729c1106b81aa153da5d95c9553305",
+];
+for (const sha of SCOPED_FILES) {
+  const file = join(ROOT, "seo", "content-dates-scoped", `${sha}.txt`);
+  const pages = readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter(Boolean);
+  SCOPED[sha] = { ...(SCOPED[sha] ?? {}), pages: [...(SCOPED[sha]?.pages ?? []), ...pages] };
+}
+
 const utcDay = (unixSeconds) => new Date(unixSeconds * 1000).toISOString().slice(0, 10);
 
 function familyDate(sources) {

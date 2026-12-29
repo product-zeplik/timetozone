@@ -57,13 +57,13 @@ export function ToolPage({
       <HubCopySlot path={path} />
       {/* The hub's published guides about this feature: renders nothing until the hub lists one. */}
       <HubRelatedGuidesSlot path={path} />
-      <Updated date={contentDateLabel(family)} />
+      <Updated date={contentDateLabel(family, { path })} />
       <JsonLd
         data={graph([
           ...(path === "/" ? [] : [ld.breadcrumbs(crumbs)]),
           ld.webApplication(h1, description, path),
           ld.faqPage(faqs),
-          ld.webPage(title, path, description, contentDate(family)),
+          ld.webPage(title, path, description, contentDate(family, { path })),
         ])}
       />
       {/* The homepage is a tool page (seo/manifest.json): WebApplication + BreadcrumbList (manual 6). */}

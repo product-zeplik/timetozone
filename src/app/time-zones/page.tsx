@@ -136,13 +136,13 @@ export default function TimeZonesPage() {
       <HubCopySlot path="/time-zones" />
       {/* The hub's published guides about this feature: renders nothing until the hub lists one. */}
       <HubRelatedGuidesSlot path="/time-zones" />
-      <Updated date={contentDateLabel("time-zones")} />
+      <Updated date={contentDateLabel("time-zones", { path: "/time-zones" })} />
 
       <JsonLd
         data={graph([
           ld.breadcrumbs(crumbs),
           ld.faqPage(faqs),
-          ld.webPage(TITLE, "/time-zones", DESCRIPTION, contentDate("time-zones")),
+          ld.webPage(TITLE, "/time-zones", DESCRIPTION, contentDate("time-zones", { path: "/time-zones" })),
         ])}
       />
       {/* Article (glossary page type in seo/manifest.json, manual 6). Added 2026-11-06 (first commit). */}
@@ -152,7 +152,7 @@ export default function TimeZonesPage() {
           headline: H1,
           description: DESCRIPTION,
           datePublished: "2026-11-06",
-          dateModified: contentDate("time-zones"),
+          dateModified: contentDate("time-zones", { path: "/time-zones" }),
         })}
       />
     </>

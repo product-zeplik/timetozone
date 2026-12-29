@@ -55,14 +55,18 @@ describe("content dates: scoped commits date only the pages they changed", () =>
 
   it("a page's date is the newest of its family's, its sub-family's and its own", () => {
     expect(contentDate("pair")).toBe("2026-11-29");
-    expect(contentDate("pair", { path: "/pst-to-est" })).toBe("2026-11-29");
-    expect(contentDate("pair", { path: "/pst-to-us-time", subfamily: "pair-multizone" })).toBe("2026-12-26");
+    expect(contentDate("pair", { path: "/utc-to-ist" })).toBe("2026-11-29");
+    // 29 Dec 2026: /pst-to-est's "PST is used in" sentence lost Vancouver (commit 3bfba32).
+    expect(contentDate("pair", { path: "/pst-to-est" })).toBe("2026-12-29");
+    expect(contentDate("pair", { path: "/brazil-time-to-gmt", subfamily: "pair-multizone" })).toBe("2026-12-26");
+    expect(contentDate("pair", { path: "/pst-to-us-time", subfamily: "pair-multizone" })).toBe("2026-12-29");
     expect(contentDate("multi-zone", { path: "/time-zone/australia" })).toBe("2026-12-26");
     expect(contentDate("multi-zone", { path: "/time-zone/canada" })).toBe("2026-11-22");
     expect(contentDate("place", { path: "/time/brazil/natal" })).toBe("2026-12-26");
     expect(contentDate("place", { path: "/time/brazil/crato" })).toBe("2026-11-29");
     expect(contentDate("zone", { path: "/zones/gst" })).toBe("2026-12-26");
-    expect(contentDate("zone", { path: "/zones/est" })).toBe("2026-12-13");
+    expect(contentDate("zone", { path: "/zones/jst" })).toBe("2026-12-13");
+    expect(contentDate("zone", { path: "/zones/est" })).toBe("2026-12-29");
     // A later family date always wins over an older scoped one.
     expect(contentDate("home", { path: "/time/brazil/natal" })).toBe("2026-12-26");
   });
@@ -83,10 +87,18 @@ describe("content dates: scoped commits date only the pages they changed", () =>
     const all = SITEMAP_IDS.flatMap((id) => sitemapEntries(id));
     const newest = all.filter((e) => e.lastModified === "2026-12-26").map((e) => new URL(e.url).pathname);
     const pairs = sitemapEntries(1);
-    const multi = pairs.filter((e) => e.lastModified === "2026-12-26");
+    const named29 = (e: { url: string }) => (dates.pages as Record<string, string>)[new URL(e.url).pathname] === "2026-12-29";
+    // The multi-offset pair pages: 2026-12-26, or 2026-12-29 where a 29 Dec correction names them.
+    const multi = pairs.filter((e) => e.lastModified === "2026-12-26" || (named29(e) && hasCountryClocks(parsePair(new URL(e.url).pathname.slice(1))!, NOW)));
     // Every one of them renders the per-clock table; every other pair page keeps the family date.
     for (const e of multi) expect(hasCountryClocks(parsePair(new URL(e.url).pathname.slice(1))!, NOW), e.url).toBe(true);
-    for (const e of pairs) if (e.lastModified !== "2026-12-26") expect(e.lastModified, e.url).toBe("2026-11-29");
+    // The 29 Dec 2026 corrections date the pair pages they name (seo/content-dates-scoped); every other one keeps
+    // the family date.
+    for (const e of pairs) {
+      if (e.lastModified === "2026-12-26") continue;
+      const path = new URL(e.url).pathname;
+      expect(e.lastModified, e.url).toBe((dates.pages as Record<string, string>)[path] === "2026-12-29" ? "2026-12-29" : "2026-11-29");
+    }
     // 548 indexed pair pages carry the table; the never-shown duplicates among them are in no sitemap.
     expect(multi.length).toBeGreaterThan(300);
     expect(multi.length).toBeLessThanOrEqual(548);
@@ -97,5 +109,17 @@ describe("content dates: scoped commits date only the pages they changed", () =>
     expect(others).toContain("/time/brazil/natal");
     expect(others).not.toContain("/time/brazil/crato");
     expect(newest.length).toBeLessThan(600);
+  });
+
+  it("the 29 Dec 2026 corrections date only the pages they name, and no family", async () => {
+    const { sitemapEntries, SITEMAP_IDS } = await productionSitemap();
+    const all = SITEMAP_IDS.flatMap((id) => sitemapEntries(id));
+    const dated = all.filter((e) => e.lastModified === "2026-12-29").map((e) => new URL(e.url).pathname);
+    const named = new Set(Object.values(scoped).flatMap((s) => s.pages ?? []));
+    for (const p of dated) expect(named.has(p), p).toBe(true);
+    for (const p of ["/zones/et", "/zones/pt", "/time-zone/mexico", "/time/mexico/ciudad-juarez", "/israel-time-to-ist", "/zones/ct"])
+      expect(dated, p).toContain(p);
+    for (const d of Object.values(dates.families)) expect(d < "2026-12-29").toBe(true);
+    expect(dated.length).toBeLessThan(7500);
   });
 });
