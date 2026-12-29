@@ -82,6 +82,25 @@ describe("buildPair", () => {
     expect(i.diffPeriodsList.length).toBe(3);
     expect(i.answer).toContain("10 hours 30 minutes");
   });
+  // Engine task 1019: /israel-time-to-ist said "The gap changes 3 times in 2026 because the two sides switch to
+  // daylight saving time on different dates": three periods are two changes, and India has no clock change.
+  it("the gap changes as often as the periods say, on their dates, for the side that changes", () => {
+    const at = Date.UTC(2026, 11, 29, 12);
+    const il = buildPair(pair("israel-time-to-ist"), at);
+    const faq = il.faqs[0].a;
+    expect(faq).toContain("The gap changes twice in 2026, on 27 March and 25 October, because Israel Time changes its clocks and IST does not.");
+    expect(il.diffLead).toContain("because Israel Time changes its clocks and IST does not");
+    expect(il.diffLead).not.toContain("the two sides");
+    const ce = buildPair(pair("cst-to-cet"), at);
+    expect(ce.faqs[0].a).toContain(`changes ${ce.diffPeriodsList.length - 1} times in 2026`);
+    expect(ce.faqs[0].a).toContain("because the two sides change their clocks on different dates");
+    for (const slug of ["est-to-ist", "pst-to-gmt", "aest-to-est", "cet-to-ist"]) {
+      const c = buildPair(pair(slug), at);
+      if (c.diffConstant) continue;
+      const n = c.diffPeriodsList.length - 1;
+      expect(c.faqs[0].a, slug).toContain(n === 1 ? "changes once" : n === 2 ? "changes twice" : `changes ${n} times`);
+    }
+  });
   it("same-region pairs are a constant hour and explained", () => {
     const e = buildPair(pair("est-to-edt"), JAN);
     expect(e.diffConstant).toBe(true);

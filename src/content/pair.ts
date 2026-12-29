@@ -442,6 +442,21 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
   const cross = crossMidnightExample(from, to, now);
   if (cross) howTo.push(`Across midnight: ${cross}. The date changes, so always check the day as well as the hour.`);
 
+  // How often, when and why the gap changes this year, from the periods and each side's clock changes: N periods
+  // are N - 1 changes ("3 times" for two changes was the period count), and a side with no clock change of its
+  // own (India) does not "switch to daylight saving time on different dates".
+  const gapChanges = periods.slice(1).map((p) => fmtDate(p.startWall, true).replace(new RegExp(` ${fromWall.year}$`), ""));
+  const gapCount = gapChanges.length === 1 ? "once" : gapChanges.length === 2 ? "twice" : `${gapChanges.length} times`;
+  const gapDates =
+    gapChanges.length > 1 ? `${gapChanges.slice(0, -1).join(", ")} and ${gapChanges[gapChanges.length - 1]}` : gapChanges[0] ?? "";
+  const changesClock = (s: Side) => (s.fixed === undefined || s.fixed === null) && transitionsInYear(s.tz, fromWall.year).length > 0;
+  const gapReason =
+    changesClock(from) && changesClock(to)
+      ? "the two sides change their clocks on different dates"
+      : changesClock(from)
+        ? `${A} changes its clocks and ${B} does not`
+        : `${B} changes its clocks and ${A} does not`;
+
   const diffConstant = !varies;
   const diffLead = diffConstant
     ? `The time difference between ${A} and ${B} is ${fmtDuration(ab.minutes)} all year${
@@ -452,7 +467,7 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
       // answer lifts the first sentence; the caveat still follows immediately.
       `The time difference between ${A} and ${B} is ${ab.duration} right now${
         ab.direction === "same" ? "" : ` – ${abbrTo} is ${directionWord(ab.minutes)} ${abbrFrom}`
-      }. It is not the same all year, because the two sides change for daylight saving time on different dates. In ${fromWall.year} it works out like this:`;
+      }. It is not the same all year, because ${gapReason}. In ${fromWall.year} it works out like this:`;
 
   const dstBullets = dstBulletsFor([from, to], now);
   const meetingText = meetingSentence(from, to, now, A, B);
@@ -470,9 +485,7 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
         } ${example}.`
       : `The time difference between ${A} and ${B} is ${ab.duration} right now – ${abbrTo} is ${directionWord(
           ab.minutes
-        )} ${abbrFrom}. The gap changes ${
-          periods.length
-        } times in ${fromWall.year} because the two sides switch to daylight saving time on different dates.`,
+        )} ${abbrFrom}. The gap changes ${gapCount} in ${fromWall.year}, on ${gapDates}, because ${gapReason}.`,
   });
   for (const hour of [9, 12]) {
     const w = wallOf(from, now);
