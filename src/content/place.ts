@@ -37,7 +37,7 @@ import {
 import { diffMinutes, diffPeriods, dstInfo } from "@/engine/pair";
 import { dstCountries, isIndexedPair, multiZoneEntities, pairsWith } from "@/seo/gate";
 import { clip, firstThatFits, title as brandTitle } from "@/seo/meta";
-import { familyName, tLabel } from "./labels";
+import { familyName, tLabel, zoneRegion } from "./labels";
 import type { FaqItem } from "@/components/Blocks";
 
 /* ------------------------------------------------------------ clock zones */
@@ -1192,6 +1192,7 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
   const ownOffset =
     zone.kind === "dst" ? (dst ?? std) : zone.kind === "std" ? std : offsetMinutes(zone.iana, now);
   const offsetText = fmtOffset(ownOffset);
+  const region = zoneRegion(zone, now);
 
   /* ------------------------------------------------------- answer (<= 50 w) */
 
@@ -1214,19 +1215,19 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
 
   let answer: string;
   if (zone.kind === "generic") {
-    answer = `${zone.name} (${zone.abbr}) is the local time on the clocks of ${zone.region}.`;
+    answer = `${zone.name} (${zone.abbr}) is the local time on the clocks of ${region}.`;
   } else if (zone.kind === "fixed" || !observes) {
     answer = observes
-      ? `${zone.name} (${zone.abbr}) is ${fmtOffset(std)}. It is used in ${zone.region}, where clocks move to ${summerName} during daylight saving time.`
-      : `${zone.name} (${zone.abbr}) is ${offsetText}. It is used in ${zone.region} and does not change for daylight saving time.`;
+      ? `${zone.name} (${zone.abbr}) is ${fmtOffset(std)}. It is used in ${region}, where clocks move to ${summerName} during daylight saving time.`
+      : `${zone.name} (${zone.abbr}) is ${offsetText}. It is used in ${region} and does not change for daylight saving time.`;
   } else if (zone.kind === "std") {
-    answer = `${zone.name} (${zone.abbr}) is ${fmtOffset(std)}. It is the standard (winter) time of ${zone.region}; in summer ${
+    answer = `${zone.name} (${zone.abbr}) is ${fmtOffset(std)}. It is the standard (winter) time of ${region}; in summer ${
       zone.summerWho ?? "the same area uses"
     } ${summerName}.`;
   } else {
     answer = `${zone.name} (${zone.abbr}) is ${fmtOffset(
       dst ?? std
-    )}. It is the daylight saving (summer) time of ${zone.region}; in winter the area returns to ${winterName}.`;
+    )}. It is the daylight saving (summer) time of ${region}; in winter the area returns to ${winterName}.`;
   }
 
   // The generic names say which name and offset their clock shows in each season.
@@ -1353,7 +1354,7 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
   }
   faqs.push({
     q: `Which countries use ${zone.abbr}?`,
-    a: `${zone.abbr} is used in ${zone.region}.`,
+    a: `${zone.abbr} is used in ${region}.`,
   });
 
   return {
@@ -1376,7 +1377,7 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
     side,
     zone,
     converterSides: [side, sideFor(zone.slug === "utc" ? "est" : "utc")!],
-    regionText: zone.region,
+    regionText: region,
     countries,
     cities,
     dstHeading: `${zone.abbr} and daylight saving time`,

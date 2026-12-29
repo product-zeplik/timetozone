@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { COUNTRIES, PLACES, REGIONS, parsePair } from "@/engine/entities";
 import { buildHour, buildPair } from "@/content/pair";
 import { diffMinutes } from "@/engine/pair";
-import { fmtDate, fmtOffset, offsetMinutes as offsetMinutesAt, seasonalOffsets, transitionWall, transitionsInYear, type Transition } from "@/engine/tz";
+import { fmtDate, fmtOffset, nextTransition, offsetMinutes as offsetMinutesAt, seasonalOffsets, transitionWall, transitionsInYear, type Transition } from "@/engine/tz";
+import { REGION_OFFSET_TOKEN, zoneRegion } from "@/content/labels";
 import { abbrFor } from "@/engine/side";
 import { buildMultiZone, buildPlace, buildZone, resolveMultiZone, resolvePlace, targetSide } from "@/content/place";
 import { buildDstCountry, buildDstHub, resolveDstCountry } from "@/content/dst";
@@ -426,6 +427,48 @@ describe("buildZone", () => {
     expect(abbrFor("Europe/Lisbon", JUL)).toBe("WEST");
     expect(abbrFor("America/Santiago", JAN)).toBe("CLST");
     expect(abbrFor("America/Santiago", JUL)).toBe("CLT");
+  });
+
+  it("a region's {offset:...} token names a clock that keeps one offset, and renders as that offset", () => {
+    let tokens = 0;
+    for (const z of ZONE_BY_SLUG.values()) {
+      for (const segment of z.region.split(";")) {
+        for (const m of segment.matchAll(REGION_OFFSET_TOKEN)) {
+          tokens++;
+          expect(segment, z.slug).toMatch(/all year/);
+          expect(nextTransition(m[1], Date.now()), `${z.slug} ${m[1]}`).toBeNull();
+        }
+      }
+      const text = zoneRegion(z);
+      expect(text, z.slug).not.toMatch(/[{}]/);
+      expect(buildZone(z, JAN).regionText, z.slug).toBe(zoneRegion(z, JAN));
+    }
+    expect(tokens).toBeGreaterThanOrEqual(3);
+    expect(zoneRegion(ZONE_BY_SLUG.get("mt")!, JAN)).toContain("Alberta stays on UTC−6 all year");
+    expect(zoneRegion(ZONE_BY_SLUG.get("pt")!, JAN)).toContain("most of British Columbia stays on UTC−7 all year");
+  });
+
+  // British Columbia (tz 2026b), Alberta (2026c) and Manitoba (2026e) made their 8 March 2026 spring forward their
+  // last clock change. A North American zone that changes its clocks must not list them, or their cities, as
+  // places on it, except in a clause that says they stay on one offset all year.
+  it("North American zones that change their clocks do not list a Canadian province that stopped", () => {
+    const stopped = REGIONS.filter(
+      (r) => r.countrySlug === "canada" && transitionsInYear(r.primary, 2027).length === 0 && transitionsInYear(r.primary, 2025).length > 0
+    );
+    const stoppedTz = new Set(stopped.map((r) => r.primary));
+    expect([...stoppedTz]).toEqual(expect.arrayContaining(["America/Winnipeg", "America/Edmonton", "America/Vancouver"]));
+    const names = [
+      ...stopped.map((r) => r.name),
+      ...PLACES.filter((p) => p.countrySlug === "canada" && stoppedTz.has(p.tz)).map((p) => p.name),
+    ];
+    for (const z of ZONE_BY_SLUG.values()) {
+      if (!z.iana.startsWith("America/") || transitionsInYear(z.iana, 2027).length === 0) continue;
+      for (const segment of z.region.split(";")) {
+        if (/all year/.test(segment)) continue;
+        for (const n of names) expect(segment, `${z.slug}: ${n}`).not.toMatch(new RegExp(`\\b${n}\\b`));
+      }
+      if (z.kind === "dst") expect(z.region, z.slug).not.toMatch(/Canadian Pacific/);
+    }
   });
 
   it("the difference between a zone and its counterpart is the engine's shift", () => {

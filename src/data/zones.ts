@@ -14,7 +14,7 @@ export interface Zone {
   name: string;
   iana: string;
   kind: ZoneKind;
-  region: string; // human list of where it is used
+  region: string; // human list of where it is used; `{offset:<IANA id>}` is replaced by that zone's offset (zoneRegion)
   counterpart?: string; // std <-> dst slug
   /**
    * The daylight-time abbreviation of a "std" zone that has no counterpart page (WET -> WEST). abbrFor prints it
@@ -36,15 +36,15 @@ export const ZONES: Zone[] = [
   { slug: "et", abbr: "ET", name: "Eastern Time", iana: "America/New_York", kind: "generic", region: "US East Coast (New York, Florida, Georgia, Ohio, Michigan), Ontario and Quebec in Canada", pairAlias: "est" },
   { slug: "est", abbr: "EST", name: "Eastern Standard Time", iana: "America/New_York", kind: "std", counterpart: "edt", summerWho: "the US and Canadian areas switch to", region: "New York, Washington DC, Florida, Georgia, Ohio, Michigan, Ontario, Quebec, Panama and Jamaica (all year)", top: true },
   { slug: "edt", abbr: "EDT", name: "Eastern Daylight Time", iana: "America/New_York", kind: "dst", counterpart: "est", region: "US and Canadian Eastern zone during daylight saving time" },
-  { slug: "ct", abbr: "CT", name: "Central Time", iana: "America/Chicago", kind: "generic", region: "Texas, Illinois, Minnesota, Louisiana, Tennessee (west), Manitoba, much of Mexico", pairAlias: "cst" },
-  { slug: "cst", abbr: "CST", name: "Central Standard Time", iana: "America/Chicago", kind: "std", counterpart: "cdt", region: "Chicago, Dallas, Houston, Minneapolis, New Orleans, Winnipeg; Mexico City and Central America use UTC−6 all year", note: "CST here means North American Central Standard Time, not China Standard Time.", top: true },
+  { slug: "ct", abbr: "CT", name: "Central Time", iana: "America/Chicago", kind: "generic", region: "most of Texas, Illinois, Minnesota, Louisiana and western Tennessee", pairAlias: "cst" },
+  { slug: "cst", abbr: "CST", name: "Central Standard Time", iana: "America/Chicago", kind: "std", counterpart: "cdt", summerWho: "the US cities switch to", region: "Chicago, Dallas, Houston, Minneapolis and New Orleans; Mexico City and Central America use {offset:America/Mexico_City} all year", note: "CST here means North American Central Standard Time, not China Standard Time.", top: true },
   { slug: "cdt", abbr: "CDT", name: "Central Daylight Time", iana: "America/Chicago", kind: "dst", counterpart: "cst", region: "US and Canadian Central zone during daylight saving time" },
-  { slug: "mt", abbr: "MT", name: "Mountain Time", iana: "America/Denver", kind: "generic", region: "Colorado, Utah, New Mexico, Montana, Wyoming, Alberta; Arizona stays on MST all year", pairAlias: "mst" },
-  { slug: "mst", abbr: "MST", name: "Mountain Standard Time", iana: "America/Denver", kind: "std", counterpart: "mdt", summerWho: "the places outside Arizona switch to", region: "Denver, Salt Lake City, Albuquerque, Calgary, Edmonton; Phoenix (Arizona) all year", note: "Most of Arizona uses MST all year and does not switch to MDT.", top: true },
+  { slug: "mt", abbr: "MT", name: "Mountain Time", iana: "America/Denver", kind: "generic", region: "Colorado, Utah, New Mexico, Montana and Wyoming; Arizona stays on MST all year; Alberta stays on {offset:America/Edmonton} all year", pairAlias: "mst" },
+  { slug: "mst", abbr: "MST", name: "Mountain Standard Time", iana: "America/Denver", kind: "std", counterpart: "mdt", summerWho: "the places outside Arizona switch to", region: "Denver, Salt Lake City, Albuquerque; Phoenix (Arizona) all year", note: "Most of Arizona uses MST all year and does not switch to MDT.", top: true },
   { slug: "mdt", abbr: "MDT", name: "Mountain Daylight Time", iana: "America/Denver", kind: "dst", counterpart: "mst", region: "US and Canadian Mountain zone during daylight saving time (not Arizona)" },
-  { slug: "pt", abbr: "PT", name: "Pacific Time", iana: "America/Los_Angeles", kind: "generic", region: "California, Washington, Oregon, Nevada, British Columbia", pairAlias: "pst" },
-  { slug: "pst", abbr: "PST", name: "Pacific Standard Time", iana: "America/Los_Angeles", kind: "std", counterpart: "pdt", region: "Los Angeles, San Francisco, Seattle, Las Vegas, Portland, Vancouver", note: "PST here means Pacific Standard Time, not Philippine Standard Time.", top: true },
-  { slug: "pdt", abbr: "PDT", name: "Pacific Daylight Time", iana: "America/Los_Angeles", kind: "dst", counterpart: "pst", region: "US and Canadian Pacific zone during daylight saving time" },
+  { slug: "pt", abbr: "PT", name: "Pacific Time", iana: "America/Los_Angeles", kind: "generic", region: "California, Washington, Oregon and Nevada; most of British Columbia stays on {offset:America/Vancouver} all year", pairAlias: "pst" },
+  { slug: "pst", abbr: "PST", name: "Pacific Standard Time", iana: "America/Los_Angeles", kind: "std", counterpart: "pdt", region: "Los Angeles, San Francisco, Seattle, Las Vegas, Portland", note: "PST here means Pacific Standard Time, not Philippine Standard Time.", top: true },
+  { slug: "pdt", abbr: "PDT", name: "Pacific Daylight Time", iana: "America/Los_Angeles", kind: "dst", counterpart: "pst", region: "US Pacific zone during daylight saving time" },
   { slug: "akst", abbr: "AKST", name: "Alaska Standard Time", iana: "America/Anchorage", kind: "std", counterpart: "akdt", region: "Most of Alaska (Anchorage, Fairbanks, Juneau)", top: true },
   { slug: "akdt", abbr: "AKDT", name: "Alaska Daylight Time", iana: "America/Anchorage", kind: "dst", counterpart: "akst", region: "Alaska during daylight saving time" },
   { slug: "hst", abbr: "HST", name: "Hawaii-Aleutian Standard Time", iana: "Pacific/Honolulu", kind: "fixed", region: "Hawaii (all year, no daylight saving time)", top: true },

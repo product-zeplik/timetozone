@@ -1,8 +1,20 @@
 /**
  * Shared label helpers. docs/06 notation.
  */
-import { ZONES, ZONE_BY_SLUG } from "@/data/zones";
+import { ZONES, ZONE_BY_SLUG, type Zone } from "@/data/zones";
 import type { Side } from "@/engine/side";
+import { fmtOffset, offsetMinutes } from "@/engine/tz";
+
+/**
+ * A zone's region text (src/data/zones.ts `region`) with each `{offset:<IANA id>}` replaced by that zone's
+ * offset now, from the engine, so a place that keeps one clock all year ("Alberta stays on {offset:America/
+ * Edmonton} all year") is never given a typed offset. tests/content.test.ts holds every such token to a zone
+ * with no clock change ahead.
+ */
+export const REGION_OFFSET_TOKEN = /\{offset:([A-Za-z0-9_/+-]+)\}/g;
+export function zoneRegion(z: Zone, now: number = Date.now()): string {
+  return z.region.replace(REGION_OFFSET_TOKEN, (_, tz: string) => fmtOffset(offsetMinutes(tz, now)));
+}
 
 /** Abbreviations that mean only one thing inside the curated set. */
 const ABBR_COUNT = new Map<string, number>();
@@ -39,7 +51,7 @@ export function familyName(side: Side): string {
 export function regionText(side: Side): string {
   if (side.kind === "zone") {
     const z = side.zoneSlug ? ZONE_BY_SLUG.get(side.zoneSlug) : undefined;
-    return z ? z.region : side.long;
+    return z ? zoneRegion(z) : side.long;
   }
   return side.long;
 }

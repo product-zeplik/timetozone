@@ -37,7 +37,7 @@ import type { ParsedPair } from "@/engine/entities";
 import { pairFromKeys } from "@/engine/entities";
 import { hourPairs, isIndexedPair, pairsFrom, pairsTo, keywordsBySlot } from "@/seo/gate";
 import { clip, firstThatFits, title as brandTitle } from "@/seo/meta";
-import { familyName, pairLabelFromSides, regionText, tLabel, zoneNote } from "./labels";
+import { familyName, pairLabelFromSides, regionText, tLabel, zoneNote, zoneRegion } from "./labels";
 import type { FaqItem, RelatedGroup } from "@/components/Blocks";
 import { templateV2 } from "@/seo/template-flags";
 import { buildHourValue, buildPairValue, type HourValue, type PairValue } from "./value";
@@ -400,7 +400,7 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
     const live = sideAbbr(s, now);
     if (live === z.abbr) continue;
     inForceNotes.push(
-      `${z.abbr} (${z.name}) is not in force right now: ${z.region.split(",")[0]} is currently on ${live}. This page uses whichever name applies on the date you pick, so the numbers below say ${live}.`
+      `${z.abbr} (${z.name}) is not in force right now: ${zoneRegion(z, now).split(/[,;]| \(/)[0]} is currently on ${live}. This page uses whichever name applies on the date you pick, so the numbers below say ${live}.`
     );
   }
 
