@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COUNTRIES, PLACES, REGIONS, parsePair } from "@/engine/entities";
 import { buildHour, buildPair } from "@/content/pair";
 import { diffMinutes } from "@/engine/pair";
-import { fmtDate, fmtOffset, seasonalOffsets, transitionWall, transitionsInYear, type Transition } from "@/engine/tz";
+import { fmtDate, fmtOffset, offsetMinutes as offsetMinutesAt, seasonalOffsets, transitionWall, transitionsInYear, type Transition } from "@/engine/tz";
 import { abbrFor } from "@/engine/side";
 import { buildMultiZone, buildPlace, buildZone, resolveMultiZone, resolvePlace, targetSide } from "@/content/place";
 import { buildDstCountry, buildDstHub, resolveDstCountry } from "@/content/dst";
@@ -364,6 +364,74 @@ describe("buildZone", () => {
       expect(c.description.length, z.slug).toBeLessThanOrEqual(155);
       expect(c.h1.length, z.slug).toBeGreaterThan(3);
     }
+  });
+
+  // /zones/et and /zones/pt said "It does not change for daylight saving time." in their meta description: the
+  // sentence followed the curated kind and the counterpart link, not the engine, so the generic names (ET, CT,
+  // MT, PT) and the std zones without a counterpart (WET, CLT) said it, and every daylight zone said it "becomes"
+  // its standard name "during daylight saving time". The statement is now asked of the engine, here too.
+  const engineSeasons = (tz: string, at: number) => {
+    const y = new Date(at).getUTCFullYear();
+    const observes = transitionsInYear(tz, y).length > 0 && transitionsInYear(tz, y + 1).length > 0;
+    return { observes, ...seasonalOffsets(tz, y) };
+  };
+  for (const [when, at] of [
+    ["January", JAN],
+    ["July", JUL],
+    ["today", Date.now()],
+  ] as const) {
+    it(`every zone's daylight-saving statement matches the engine (${when})`, () => {
+      for (const z of ZONE_BY_SLUG.values()) {
+        const c = buildZone(z, at);
+        const s = engineSeasons(z.iana, at);
+        const never = /does not change for daylight saving time/;
+        if (!s.observes) {
+          expect(c.description, z.slug).toMatch(never);
+          expect(c.dstText, z.slug).toMatch(never);
+          if (z.kind !== "generic") expect(c.answer, z.slug).toMatch(never);
+          continue;
+        }
+        expect(s.dst, z.slug).not.toBeNull();
+        expect(c.description, z.slug).not.toMatch(never);
+        expect(c.answer, z.slug).not.toMatch(never);
+        expect(c.dstText, z.slug).not.toMatch(never);
+        // Both offsets the clock moves between are named, in the meta and (but for a generic name) the answer.
+        for (const off of [fmtOffset(s.std), fmtOffset(s.dst!)]) {
+          expect(c.description, `${z.slug} ${off}`).toContain(off);
+          if (z.kind !== "generic") expect(c.answer, `${z.slug} ${off}`).toContain(off);
+        }
+        // A daylight name is never said to "become" something during daylight saving time.
+        if (z.kind === "dst") expect(c.description, z.slug).not.toMatch(/becomes \S+ \(UTC.+?\) during daylight/);
+        // A generic name says which name and offset its clock shows in each season.
+        if (z.kind === "generic") {
+          expect(c.note, z.slug).toContain(fmtOffset(s.std));
+          expect(c.note, z.slug).toContain(fmtOffset(s.dst!));
+        }
+        // A clock change goes between two names, never one name at two offsets ("from WET (UTC+0) to WET (UTC+1)").
+        const m = /from (\S+) \((UTC\S*?)\) to (\S+) \((UTC\S*?)\)/.exec(c.dstText);
+        expect(m, z.slug).not.toBeNull();
+        if (m && m[2] !== m[4] && !m[1].startsWith("UTC")) expect(m[1], z.slug).not.toBe(m[3]);
+      }
+    });
+  }
+
+  it("a zone on its summer offset never shows its standard abbreviation (WET -> WEST, CLT -> CLST)", () => {
+    for (const z of ZONE_BY_SLUG.values()) {
+      const s = seasonalOffsets(z.iana, 2027);
+      if (s.dst === null) continue;
+      const stdAt = offsetMinutesAt(z.iana, JAN) === s.std ? JAN : JUL;
+      const dstAt = stdAt === JAN ? JUL : JAN;
+      expect(abbrFor(z.iana, dstAt), z.slug).not.toBe(abbrFor(z.iana, stdAt));
+    }
+    expect(abbrFor("Europe/Lisbon", JUL)).toBe("WEST");
+    expect(abbrFor("America/Santiago", JAN)).toBe("CLST");
+    expect(abbrFor("America/Santiago", JUL)).toBe("CLT");
+  });
+
+  it("the difference between a zone and its counterpart is the engine's shift", () => {
+    const c = buildZone(ZONE_BY_SLUG.get("gmt")!, JAN);
+    const faq = c.faqs.find((f) => f.q === "What is the difference between GMT and BST?");
+    expect(faq?.a).toContain("BST is one hour ahead of GMT");
   });
 });
 

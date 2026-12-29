@@ -61,8 +61,11 @@ export function abbrFor(tz: string, ms: number = Date.now()): string {
     // the Libya-is-SAST class of error that step 2 above exists to prevent.
     out = cldrShort(tz, ms) || fmtOffset(offsetMinutes(tz, ms));
   } else if (dst !== null && isDst(tz, ms)) {
+    // The daylight name: the counterpart page's abbreviation, or the zone's own summer abbreviation. A zone with
+    // neither prints CLDR's name or the offset: the standard abbreviation at the summer offset ("WET (UTC+1)",
+    // "CLT (UTC−3)") would say the clocks had not changed.
     const cp = counterpartOf(base.slug);
-    out = (cp ?? base).abbr;
+    out = cp ? cp.abbr : base.summerAbbr || cldrShort(tz, ms) || fmtOffset(offsetMinutes(tz, ms));
   } else {
     out = base.abbr;
   }

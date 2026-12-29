@@ -16,20 +16,31 @@ export interface Zone {
   kind: ZoneKind;
   region: string; // human list of where it is used
   counterpart?: string; // std <-> dst slug
+  /**
+   * The daylight-time abbreviation of a "std" zone that has no counterpart page (WET -> WEST). abbrFor prints it
+   * while the engine says the zone is on its daylight offset; without it, it prints the offset, never the
+   * standard abbreviation at the summer offset ("WET (UTC+1)").
+   */
+  summerAbbr?: string;
+  /**
+   * Who switches to the counterpart in summer, as the start of a clause ("the US cities switch to"), for a "std"
+   * zone whose region also lists places that stay on it all year. Default: "the same area uses".
+   */
+  summerWho?: string;
   pairAlias?: string;
   note?: string;
   top?: boolean; // part of the indexed zone x zone matrix
 }
 
 export const ZONES: Zone[] = [
-  { slug: "et", abbr: "ET", name: "Eastern Time", iana: "America/New_York", kind: "generic", region: "US East Coast (New York, Florida, Georgia, Ohio, Michigan), Ontario and Quebec in Canada", pairAlias: "est", note: "ET is EST (UTC−5) in winter and EDT (UTC−4) in summer." },
-  { slug: "est", abbr: "EST", name: "Eastern Standard Time", iana: "America/New_York", kind: "std", counterpart: "edt", region: "New York, Washington DC, Florida, Georgia, Ohio, Michigan, Ontario, Quebec, Panama and Jamaica (all year)", top: true },
+  { slug: "et", abbr: "ET", name: "Eastern Time", iana: "America/New_York", kind: "generic", region: "US East Coast (New York, Florida, Georgia, Ohio, Michigan), Ontario and Quebec in Canada", pairAlias: "est" },
+  { slug: "est", abbr: "EST", name: "Eastern Standard Time", iana: "America/New_York", kind: "std", counterpart: "edt", summerWho: "the US and Canadian areas switch to", region: "New York, Washington DC, Florida, Georgia, Ohio, Michigan, Ontario, Quebec, Panama and Jamaica (all year)", top: true },
   { slug: "edt", abbr: "EDT", name: "Eastern Daylight Time", iana: "America/New_York", kind: "dst", counterpart: "est", region: "US and Canadian Eastern zone during daylight saving time" },
-  { slug: "ct", abbr: "CT", name: "Central Time", iana: "America/Chicago", kind: "generic", region: "Texas, Illinois, Minnesota, Louisiana, Tennessee (west), Manitoba, much of Mexico", pairAlias: "cst", note: "CT is CST (UTC−6) in winter and CDT (UTC−5) in summer." },
+  { slug: "ct", abbr: "CT", name: "Central Time", iana: "America/Chicago", kind: "generic", region: "Texas, Illinois, Minnesota, Louisiana, Tennessee (west), Manitoba, much of Mexico", pairAlias: "cst" },
   { slug: "cst", abbr: "CST", name: "Central Standard Time", iana: "America/Chicago", kind: "std", counterpart: "cdt", region: "Chicago, Dallas, Houston, Minneapolis, New Orleans, Winnipeg; Mexico City and Central America use UTC−6 all year", note: "CST here means North American Central Standard Time, not China Standard Time.", top: true },
   { slug: "cdt", abbr: "CDT", name: "Central Daylight Time", iana: "America/Chicago", kind: "dst", counterpart: "cst", region: "US and Canadian Central zone during daylight saving time" },
   { slug: "mt", abbr: "MT", name: "Mountain Time", iana: "America/Denver", kind: "generic", region: "Colorado, Utah, New Mexico, Montana, Wyoming, Alberta; Arizona stays on MST all year", pairAlias: "mst" },
-  { slug: "mst", abbr: "MST", name: "Mountain Standard Time", iana: "America/Denver", kind: "std", counterpart: "mdt", region: "Denver, Salt Lake City, Albuquerque, Calgary, Edmonton; Phoenix (Arizona) all year", note: "Most of Arizona uses MST all year and does not switch to MDT.", top: true },
+  { slug: "mst", abbr: "MST", name: "Mountain Standard Time", iana: "America/Denver", kind: "std", counterpart: "mdt", summerWho: "the places outside Arizona switch to", region: "Denver, Salt Lake City, Albuquerque, Calgary, Edmonton; Phoenix (Arizona) all year", note: "Most of Arizona uses MST all year and does not switch to MDT.", top: true },
   { slug: "mdt", abbr: "MDT", name: "Mountain Daylight Time", iana: "America/Denver", kind: "dst", counterpart: "mst", region: "US and Canadian Mountain zone during daylight saving time (not Arizona)" },
   { slug: "pt", abbr: "PT", name: "Pacific Time", iana: "America/Los_Angeles", kind: "generic", region: "California, Washington, Oregon, Nevada, British Columbia", pairAlias: "pst" },
   { slug: "pst", abbr: "PST", name: "Pacific Standard Time", iana: "America/Los_Angeles", kind: "std", counterpart: "pdt", region: "Los Angeles, San Francisco, Seattle, Las Vegas, Portland, Vancouver", note: "PST here means Pacific Standard Time, not Philippine Standard Time.", top: true },
@@ -37,14 +48,14 @@ export const ZONES: Zone[] = [
   { slug: "akst", abbr: "AKST", name: "Alaska Standard Time", iana: "America/Anchorage", kind: "std", counterpart: "akdt", region: "Most of Alaska (Anchorage, Fairbanks, Juneau)", top: true },
   { slug: "akdt", abbr: "AKDT", name: "Alaska Daylight Time", iana: "America/Anchorage", kind: "dst", counterpart: "akst", region: "Alaska during daylight saving time" },
   { slug: "hst", abbr: "HST", name: "Hawaii-Aleutian Standard Time", iana: "Pacific/Honolulu", kind: "fixed", region: "Hawaii (all year, no daylight saving time)", top: true },
-  { slug: "at", abbr: "AST", name: "Atlantic Standard Time", iana: "America/Halifax", kind: "std", counterpart: "adt", region: "Nova Scotia, New Brunswick, PEI; Puerto Rico and the Eastern Caribbean (all year)", note: "AST here is Atlantic Standard Time, not Arabia Standard Time.", top: true },
+  { slug: "at", abbr: "AST", name: "Atlantic Standard Time", iana: "America/Halifax", kind: "std", counterpart: "adt", summerWho: "the Canadian provinces switch to", region: "Nova Scotia, New Brunswick, PEI; Puerto Rico and the Eastern Caribbean (all year)", note: "AST here is Atlantic Standard Time, not Arabia Standard Time.", top: true },
   { slug: "adt", abbr: "ADT", name: "Atlantic Daylight Time", iana: "America/Halifax", kind: "dst", counterpart: "at", region: "Atlantic Canada during daylight saving time" },
   { slug: "nst", abbr: "NST", name: "Newfoundland Standard Time", iana: "America/St_Johns", kind: "std", counterpart: "ndt", region: "Newfoundland and southeastern Labrador (UTC−3:30)" },
   { slug: "ndt", abbr: "NDT", name: "Newfoundland Daylight Time", iana: "America/St_Johns", kind: "dst", counterpart: "nst", region: "Newfoundland during daylight saving time (UTC−2:30)" },
   { slug: "utc", abbr: "UTC", name: "Coordinated Universal Time", iana: "Etc/UTC", kind: "fixed", region: "The world's time standard; used in aviation, computing and science", top: true },
   { slug: "gmt", abbr: "GMT", name: "Greenwich Mean Time", iana: "Etc/GMT", kind: "fixed", region: "Same offset as UTC. The UK and Ireland use GMT in winter; Iceland, Ghana and Senegal all year", note: "The UK is on GMT only in winter; in summer it uses BST (UTC+1).", top: true },
   { slug: "bst", abbr: "BST", name: "British Summer Time", iana: "Europe/London", kind: "dst", counterpart: "gmt", region: "United Kingdom from late March to late October", note: "BST here means British Summer Time, not Bangladesh Standard Time.", top: true },
-  { slug: "wet", abbr: "WET", name: "Western European Time", iana: "Europe/Lisbon", kind: "std", region: "Portugal, Canary Islands, Faroe Islands" },
+  { slug: "wet", abbr: "WET", name: "Western European Time", iana: "Europe/Lisbon", kind: "std", summerAbbr: "WEST", region: "Portugal, Canary Islands, Faroe Islands" },
   { slug: "cet", abbr: "CET", name: "Central European Time", iana: "Europe/Berlin", kind: "std", counterpart: "cest", region: "Germany, France, Italy, Spain, Netherlands, Belgium, Poland, Sweden, Norway, Austria, Switzerland and more", top: true },
   { slug: "cest", abbr: "CEST", name: "Central European Summer Time", iana: "Europe/Berlin", kind: "dst", counterpart: "cet", region: "Central Europe during daylight saving time" },
   { slug: "eet", abbr: "EET", name: "Eastern European Time", iana: "Europe/Athens", kind: "std", counterpart: "eest", region: "Greece, Finland, Romania, Bulgaria, Ukraine, Egypt, Israel (as IST), Baltic states", top: true },
@@ -67,9 +78,9 @@ export const ZONES: Zone[] = [
   { slug: "jst", abbr: "JST", name: "Japan Standard Time", iana: "Asia/Tokyo", kind: "fixed", region: "Japan", top: true },
   { slug: "kst", abbr: "KST", name: "Korea Standard Time", iana: "Asia/Seoul", kind: "fixed", region: "South Korea", top: true },
   { slug: "awst", abbr: "AWST", name: "Australian Western Standard Time", iana: "Australia/Perth", kind: "fixed", region: "Western Australia (Perth)", top: true },
-  { slug: "acst", abbr: "ACST", name: "Australian Central Standard Time", iana: "Australia/Adelaide", kind: "std", counterpart: "acdt", region: "South Australia (Adelaide) and Northern Territory (Darwin, all year)" },
+  { slug: "acst", abbr: "ACST", name: "Australian Central Standard Time", iana: "Australia/Adelaide", kind: "std", counterpart: "acdt", summerWho: "South Australia switches to", region: "South Australia (Adelaide) and Northern Territory (Darwin, all year)" },
   { slug: "acdt", abbr: "ACDT", name: "Australian Central Daylight Time", iana: "Australia/Adelaide", kind: "dst", counterpart: "acst", region: "South Australia during daylight saving time" },
-  { slug: "aest", abbr: "AEST", name: "Australian Eastern Standard Time", iana: "Australia/Sydney", kind: "std", counterpart: "aedt", region: "New South Wales, Victoria, Tasmania, ACT; Queensland (Brisbane) all year", note: "Queensland stays on AEST all year.", top: true },
+  { slug: "aest", abbr: "AEST", name: "Australian Eastern Standard Time", iana: "Australia/Sydney", kind: "std", counterpart: "aedt", summerWho: "the places outside Queensland switch to", region: "New South Wales, Victoria, Tasmania, ACT; Queensland (Brisbane) all year", note: "Queensland stays on AEST all year.", top: true },
   { slug: "aedt", abbr: "AEDT", name: "Australian Eastern Daylight Time", iana: "Australia/Sydney", kind: "dst", counterpart: "aest", region: "Sydney, Melbourne, Canberra, Hobart during daylight saving time" },
   { slug: "nzst", abbr: "NZST", name: "New Zealand Standard Time", iana: "Pacific/Auckland", kind: "std", counterpart: "nzdt", region: "New Zealand", top: true },
   { slug: "nzdt", abbr: "NZDT", name: "New Zealand Daylight Time", iana: "Pacific/Auckland", kind: "dst", counterpart: "nzst", region: "New Zealand during daylight saving time" },
@@ -81,7 +92,7 @@ export const ZONES: Zone[] = [
   { slug: "art", abbr: "ART", name: "Argentina Time", iana: "America/Argentina/Buenos_Aires", kind: "fixed", region: "Argentina" },
   { slug: "cot", abbr: "COT", name: "Colombia Time", iana: "America/Bogota", kind: "fixed", region: "Colombia" },
   { slug: "pet", abbr: "PET", name: "Peru Time", iana: "America/Lima", kind: "fixed", region: "Peru" },
-  { slug: "clt", abbr: "CLT", name: "Chile Standard Time", iana: "America/Santiago", kind: "std", region: "Continental Chile" },
+  { slug: "clt", abbr: "CLT", name: "Chile Standard Time", iana: "America/Santiago", kind: "std", summerAbbr: "CLST", region: "Continental Chile" },
   { slug: "sst", abbr: "SST", name: "Samoa Standard Time", iana: "Pacific/Pago_Pago", kind: "fixed", region: "American Samoa, Midway" },
   { slug: "chst", abbr: "ChST", name: "Chamorro Standard Time", iana: "Pacific/Guam", kind: "fixed", region: "Guam and the Northern Mariana Islands" },
 ];

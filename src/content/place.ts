@@ -1195,22 +1195,55 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
 
   /* ------------------------------------------------------- answer (<= 50 w) */
 
+  // Whether the zone changes for daylight saving time is the engine's answer, never the curated kind: a generic
+  // name (ET) changes with its clock, and a "std" zone without a counterpart page (WET) still has a summer
+  // offset. The zone observes DST when its clock has two offsets this year and a change ahead.
+  const seasons = seasonsOf(zone.iana, year);
+  const nt = nextTransition(zone.iana, now);
+  const observes = dst !== null && nt !== null;
+  // The daylight name for a sentence: the counterpart page, the engine's own name, or the offset alone.
+  const summerName = (() => {
+    if (dst === null) return "";
+    const name = cp && zone.kind !== "dst" ? cp.abbr : seasons.dstAbbr;
+    return name && name !== seasons.stdAbbr && !name.startsWith("UTC") ? `${name} (${fmtOffset(dst)})` : fmtOffset(dst);
+  })();
+  const winterName = (() => {
+    const name = cp && zone.kind === "dst" ? cp.abbr : seasons.stdAbbr;
+    return name && !name.startsWith("UTC") ? `${name} (${fmtOffset(std)})` : fmtOffset(std);
+  })();
+
   let answer: string;
   if (zone.kind === "generic") {
     answer = `${zone.name} (${zone.abbr}) is the local time on the clocks of ${zone.region}.`;
-  } else if (zone.kind === "fixed") {
-    answer = `${zone.name} (${zone.abbr}) is ${offsetText}. It is used in ${zone.region} and does not change for daylight saving time.`;
+  } else if (zone.kind === "fixed" || !observes) {
+    answer = observes
+      ? `${zone.name} (${zone.abbr}) is ${fmtOffset(std)}. It is used in ${zone.region}, where clocks move to ${summerName} during daylight saving time.`
+      : `${zone.name} (${zone.abbr}) is ${offsetText}. It is used in ${zone.region} and does not change for daylight saving time.`;
   } else if (zone.kind === "std") {
-    answer = `${zone.name} (${zone.abbr}) is ${fmtOffset(std)}. It is the standard (winter) time of ${zone.region}${
-      cp && dst !== null ? `; in summer the same area uses ${cp.abbr} (${fmtOffset(dst)})` : ""
-    }.`;
+    answer = `${zone.name} (${zone.abbr}) is ${fmtOffset(std)}. It is the standard (winter) time of ${zone.region}; in summer ${
+      zone.summerWho ?? "the same area uses"
+    } ${summerName}.`;
   } else {
     answer = `${zone.name} (${zone.abbr}) is ${fmtOffset(
       dst ?? std
-    )}. It is the daylight saving (summer) time of ${zone.region}${
-      cp ? `; in winter the area returns to ${cp.abbr} (${fmtOffset(std)})` : ""
-    }.`;
+    )}. It is the daylight saving (summer) time of ${zone.region}; in winter the area returns to ${winterName}.`;
   }
+
+  // The generic names say which name and offset their clock shows in each season.
+  const note =
+    zone.kind === "generic" && observes
+      ? `${zone.abbr} is ${winterName} in winter and ${summerName} in summer.`
+      : zone.note;
+
+  // The meta description's daylight-saving sentence, from the same facts.
+  const dstSentence = !observes
+    ? "It does not change for daylight saving time."
+    : zone.kind === "dst"
+      ? `It is the daylight saving time; in winter the area uses ${winterName}.`
+      : zone.kind === "generic"
+        ? `It changes to ${summerName} during daylight saving time.`
+        : `It becomes ${summerName} during daylight saving time.`;
+  const descOffset = zone.kind === "generic" && observes ? `${winterName} in winter` : offsetText;
 
   const inForceNote =
     (zone.kind === "std" || zone.kind === "dst") && liveAbbr !== zone.abbr
@@ -1244,9 +1277,8 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
 
   /* ------------------------------------------------------------------ DST */
 
-  const nt = nextTransition(zone.iana, now);
   const dstText =
-    dst === null || !nt
+    !observes || !nt
       ? `${zone.name} does not change for daylight saving time. It stays on ${offsetText} every day of the year.`
       : (() => {
           const before = transitionWall(nt);
@@ -1300,11 +1332,13 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
       a: `${zone.abbr} is ${offsetText}. The live clock on this page shows the current ${zone.name} time, updated every second.`,
     },
   ];
-  if (cp) {
+  // The pair of names one clock switches between: how far apart they are comes from that clock's two offsets.
+  const pairSeasons = cp ? seasonalOffsets((zone.kind === "dst" ? zone : cp).iana, year) : null;
+  if (cp && pairSeasons && pairSeasons.dst !== null) {
     faqs.push({
       q: `What is the difference between ${zone.abbr} and ${cp.abbr}?`,
-      a: `${cp.abbr} is one hour ${
-        (cp.kind === "dst" ? 1 : -1) > 0 ? "ahead of" : "behind"
+      a: `${cp.abbr} is ${fmtShift(pairSeasons.std, pairSeasons.dst)} ${
+        cp.kind === "dst" ? "ahead of" : "behind"
       } ${zone.abbr}. ${zone.kind === "std" || zone.kind === "fixed" ? `${zone.abbr} is the standard time; ${cp.abbr} is used during daylight saving time.` : `${zone.abbr} is used during daylight saving time; ${cp.abbr} is the standard time.`}`,
     });
   }
@@ -1327,14 +1361,12 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
     slug: zone.slug,
     title: titleText,
     description: clip(
-      `${zone.name} (${zone.abbr}) is ${offsetText}. ${
-        dst !== null && cp ? `It becomes ${cp.abbr} during daylight saving time.` : "It does not change for daylight saving time."
-      } Live ${zone.abbr} clock, conversions and the regions that use it.`,
+      `${zone.name} (${zone.abbr}) is ${descOffset}. ${dstSentence} Live ${zone.abbr} clock, conversions and the regions that use it.`,
       155
     ),
     h1: `${zone.name} (${zone.abbr})`,
     answer,
-    note: zone.note,
+    note,
     inForceNote,
     crumbs: [
       { name: "Home", path: "/" },
