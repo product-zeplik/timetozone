@@ -3,6 +3,7 @@ import { ZONES } from "@/data/zones";
 import { COUNTRIES, PLACES, REGIONS, parsePair } from "@/engine/entities";
 import { dstCountries, hourPairs, indexedPairs, multiZoneEntities } from "@/seo/gate";
 import { isConsolidated } from "@/seo/consolidation";
+import { isNeverShown } from "@/seo/never-shown";
 import { hourLabel } from "@/engine/tz";
 import { TOOL_LINKS } from "@/content/nav";
 import { contentDate, type ContentFamily, type ContentPage } from "@/seo/content-dates";
@@ -57,7 +58,18 @@ export type SitemapEntry = {
   priority: number;
 };
 
+/**
+ * The rows the sitemap files list: the code's rows (codeSitemapEntries) less the never-shown URLs of the owner
+ * decision of 30 Dec 2026 (src/seo/never-shown.ts, src/data/sitemap-never-shown.json). A left-out URL still renders
+ * 200, index,follow and self-canonical; only the sitemaps skip it. Hub rows (hubSitemapRows) are never touched, and
+ * the hub page-controls filter in sitemapResponse stays the last step.
+ */
 export function sitemapEntries(id: number): SitemapEntry[] {
+  return codeSitemapEntries(id).filter((e) => !isNeverShown(new URL(e.url).pathname || "/"));
+}
+
+/** Every row the code would list in one sitemap file, before the never-shown list. */
+export function codeSitemapEntries(id: number): SitemapEntry[] {
   if (!SITE.isProduction) return [];
 
   const entry = (path: string, priority: number, family: ContentFamily, page: ContentPage = {}): SitemapEntry => ({

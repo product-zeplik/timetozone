@@ -83,7 +83,9 @@ describe("content dates: scoped commits date only the pages they changed", () =>
   });
 
   it("the sitemaps date 2026-12-26 only the multi-offset pair pages and the corrected pages", async () => {
-    const { sitemapEntries, SITEMAP_IDS } = await productionSitemap();
+    // Every row the code dates, including the never-shown URLs the sitemap files leave out (owner decision of
+    // 30 Dec 2026, src/seo/never-shown.ts): those pages keep their dates, only the files skip them.
+    const { codeSitemapEntries: sitemapEntries, SITEMAP_IDS } = await productionSitemap();
     const all = SITEMAP_IDS.flatMap((id) => sitemapEntries(id));
     const newest = all.filter((e) => e.lastModified === "2026-12-26").map((e) => new URL(e.url).pathname);
     const pairs = sitemapEntries(1);
@@ -112,7 +114,8 @@ describe("content dates: scoped commits date only the pages they changed", () =>
   });
 
   it("the 29 Dec 2026 corrections date only the pages they name, and no family", async () => {
-    const { sitemapEntries, SITEMAP_IDS } = await productionSitemap();
+    // As above: the code's rows, never-shown URLs included.
+    const { codeSitemapEntries: sitemapEntries, SITEMAP_IDS } = await productionSitemap();
     const all = SITEMAP_IDS.flatMap((id) => sitemapEntries(id));
     const dated = all.filter((e) => e.lastModified === "2026-12-29").map((e) => new URL(e.url).pathname);
     const named = new Set(Object.values(scoped).flatMap((s) => s.pages ?? []));

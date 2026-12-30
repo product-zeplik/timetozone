@@ -4,6 +4,7 @@ import impressions from "../data/gsc-pair-impressions.json";
 import { parsePair, pairFromKeys } from "@/engine/entities";
 import { indexedPairs, keywordsFor } from "@/seo/gate";
 import { consolidatedLead, isConsolidated } from "@/seo/consolidation";
+import { isNeverShown } from "@/seo/never-shown";
 
 /** Modules that read SITE_ENV at import, loaded as production. */
 async function production() {
@@ -62,9 +63,13 @@ describe("never-shown duplicates (owner decision, 29 Nov 2026)", () => {
   });
 
   it("the pair sitemap lists every indexed pair except the consolidated ones", async () => {
-    const { sitemapEntries } = (await production()).sitemap;
+    const { codeSitemapEntries, sitemapEntries } = (await production()).sitemap;
+    const code = codeSitemapEntries(1).map((e) => new URL(e.url).pathname);
+    expect(code.length).toBe(indexedPairs().size - Object.keys(MAP).length);
+    for (const p of code) expect(MAP[p]).toBeUndefined();
+    // The file itself also leaves out the never-shown URLs (owner decision of 30 Dec 2026, src/seo/never-shown.ts).
     const rows = sitemapEntries(1).map((e) => new URL(e.url).pathname);
-    expect(rows.length).toBe(indexedPairs().size - Object.keys(MAP).length);
+    expect(rows.length).toBe(code.filter((p) => !isNeverShown(p)).length);
     for (const p of rows) expect(MAP[p]).toBeUndefined();
   });
 });
