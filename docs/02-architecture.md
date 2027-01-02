@@ -71,12 +71,14 @@ timetozone/
 | `/[pair]` | SSG + ISR, `dynamicParams = true` | 86400 | measured pairs + full matrix of the 30 `top` zones (~880) |
 | `/[pair]/[hour]` | SSG + ISR | 86400 | 40 HOUR_PAIRS × 24 = 960 |
 | `/time/[...place]` | SSG + ISR | 86400 | ranked countries + US/CA/AU regions + top 200 cities (~320) |
-| `/time-zone/[place]` | SSG, `dynamicParams = false` | 86400 | all multi-zone countries + regions (~49) |
-| `/zones/[abbr]` | SSG, `dynamicParams = false` | 86400 | 62 |
-| `/daylight-saving-time/[country]` | SSG, `dynamicParams = false` | 86400 | countries with DST (~70) |
+| `/time-zone/[place]` | SSG + ISR, `dynamicParams = true` (unknown slug: `notFound()`) | 86400 | all multi-zone countries + regions (~49) |
+| `/zones/[abbr]` | SSG + ISR, `dynamicParams = true` (unknown slug: `notFound()`) | 86400 | 62 |
+| `/daylight-saving-time/[country]` | SSG + ISR, `dynamicParams = true` (unknown slug: `notFound()`) | 86400 | countries with DST (~70) |
 | `/map/[name]` | route handler, static | 86400 | `world.svg`, `usa.svg` |
 | `/api/search` | `force-static` | 604800 | — |
 | `/og` | dynamic, `runtime = "nodejs"`, `next/og` ImageResponse | CDN-cached | — |
+
+**Never `dynamicParams = false`** (1 Jan 2027): with the Redis ISR cache a missing entry is not read from the build's HTML, and under `false` Next answers the prerendered path 404, which Cloudflare then holds for a day. Every route renders on a miss and calls `notFound()` for an unknown slug. `tests/dynamic-params.test.ts` guards it.
 
 Reference build: ~2,375 pages pre-render in ~65 s on a 4-vCPU machine.
 

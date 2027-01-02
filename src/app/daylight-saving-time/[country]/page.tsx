@@ -10,7 +10,15 @@ import { fmtOffset, fmtShift } from "@/engine/tz";
 import { contentDate, contentDateLabel } from "@/seo/content-dates";
 
 export const revalidate = 86400;
-export const dynamicParams = false;
+/**
+ * true, never false: with the Redis ISR cache (cache-handler.mjs), a path whose entry is missing -- deleted by a
+ * revalidatePath("/", "layout"), expired, or unread while Redis reconnects -- is not read from the build's HTML.
+ * Under `dynamicParams = false` Next then answers that prerendered page with a 404 (NoFallbackError), and
+ * Cloudflare keeps the 404 for a day: 36 zone pages on 1 Jan 2027, after the year-rollover revalidation. With
+ * true, the miss renders the page; an unknown slug still gets a real 404 from notFound() below.
+ * tests/dynamic-params.test.ts guards it.
+ */
+export const dynamicParams = true;
 
 type Params = { params: Promise<{ country: string }> };
 
