@@ -199,18 +199,8 @@ const JULY_2027: Record<string, string> = {
 const REWRITES_2027: [string, string, string][] = [
   [
     "/time/australia/queensland",
-    "Queensland does not observe daylight saving time. The clocks stay on UTC+10 all year, so conversions never shift.",
-    "Queensland does not observe daylight saving time. The clocks stay on UTC+10 all year. The gap to another place still changes when that place moves its own clocks.",
-  ],
-  [
-    "/time/australia/queensland",
     "New York is 15 hours behind Queensland.",
     "New York is 15 hours behind Queensland while the US is on standard time, and 14 hours behind while it is on daylight saving time.",
-  ],
-  [
-    "/zones/et",
-    "ET is UTC−5. The live clock on this page shows the current Eastern Time time, updated every second.",
-    "ET is UTC−5. The live clock on this page shows the current Eastern Time, updated every second.",
   ],
 ];
 
@@ -263,7 +253,7 @@ describe("engine page sections", () => {
       expect(pageRewrite("/time/australia/victoria", before, NOW27)).toBe(before);
     }
     // A sentence the template no longer says is left alone.
-    expect(pageRewrite("/zones/et", "Some other sentence.", NOW27)).toBe("Some other sentence.");
+    expect(pageRewrite("/time/australia/queensland", "Some other sentence.", NOW27)).toBe("Some other sentence.");
   });
 
   it("sits only on indexed, self-canonical pair and hour pages, or on a DST country, zone or place page", () => {

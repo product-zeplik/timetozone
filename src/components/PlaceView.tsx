@@ -121,7 +121,9 @@ export function DstSection({
   /** The page's sentence replacements (src/content/page-changes.ts), applied to the no-change sentence. */
   rewrite?: (text: string) => string;
 }) {
-  const steady = `${name} does not observe daylight saving time. The clocks stay on ${offsetFallback} all year, so conversions never shift.`;
+  // The place keeps one offset, but every place it is compared with that moves its clocks still moves the gap, so
+  // "conversions never shift" was false wherever the page compared it with such a place (corrected 2 Jan 2027).
+  const steady = `${name} does not observe daylight saving time. The clocks stay on ${offsetFallback} all year. The gap to another place still changes when that place moves its own clocks.`;
   const changes = years.map((y) => (
     <div key={y.year}>
       <h3>{y.year}</h3>

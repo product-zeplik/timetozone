@@ -37,7 +37,6 @@ import {
   zonedToUtc,
   type Transition,
 } from "@/engine/tz";
-import { ZONE_BY_SLUG } from "@/data/zones";
 
 export interface PageSection {
   /** The question, rendered as the section's H2. */
@@ -1044,7 +1043,7 @@ export const PAGE_SECTION_PATHS = (): string[] => Object.keys(SECTIONS);
  * new sentence states only what the tz database supports; it returns [] when it no longer does.
  */
 const REWRITES: Record<string, (now: number) => PageRewrite[]> = {
-  // Engine task 965 (changes 1 and 2): Queensland keeps one offset, but the places it is compared with do not.
+  // Engine task 965 (change 2; change 1 is now the template's own sentence for every place without DST, 2 Jan 2027).
   "/time/australia/queensland": (now) => {
     const year = wallTime(BRISBANE, now).year;
     if (!steady(BRISBANE, year)) return [];
@@ -1053,20 +1052,10 @@ const REWRITES: Record<string, (now: number) => PageRewrite[]> = {
     if (!ny.dst) return [];
     return [
       {
-        from: `The clocks stay on ${fmtOffset(q)} all year, so conversions never shift.`,
-        to: `The clocks stay on ${fmtOffset(q)} all year. The gap to another place still changes when that place moves its own clocks.`,
-      },
-      {
         from: `New York is ${fmtDuration(q - offsetMinutes(NEW_YORK, now))} behind Queensland.`,
         to: `New York is ${fmtDuration(q - ny.winter)} behind Queensland while the US is on standard time, and ${fmtDuration(q - ny.summer)} behind while it is on daylight saving time.`,
       },
     ];
-  },
-  // Engine task 964 (change 2): "the current Eastern Time time".
-  "/zones/et": () => {
-    const name = ZONE_BY_SLUG.get("et")?.name;
-    if (!name || !name.endsWith(" Time")) return [];
-    return [{ from: `shows the current ${name} time, updated every second.`, to: `shows the current ${name}, updated every second.` }];
   },
 };
 

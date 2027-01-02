@@ -507,11 +507,17 @@ export function buildPair(p: ParsedPair, now: number = Date.now()): PairContent 
   for (const s of [from, to]) {
     const label = tLabel(s);
     const info = dstInfo(s, now);
+    // "so conversions never shift" is true only when the other side keeps one offset too (corrected 2 Jan 2027).
+    const other = s === from ? to : from;
+    const otherInfo = dstInfo(other, now);
+    const otherLabel = tLabel(other);
     faqs.push({
       q: `Does ${label} change for daylight saving time?`,
       a: info.observes && info.next
         ? `Yes. ${label} next changes on ${info.next.dateText}, when clocks go ${info.next.direction} ${fmtShift(info.next.fromOffset, info.next.toOffset)} from ${info.next.fromAbbr} to ${info.next.toAbbr}.`
-        : `No. ${label} stays on the same offset all year, so conversions never shift for daylight saving time.`,
+        : otherInfo.observes && otherInfo.next
+          ? `No. ${label} stays on the same offset all year. The ${A} to ${B} conversion still shifts when ${otherLabel} changes its clocks.`
+          : `No. ${label} stays on the same offset all year, so conversions never shift for daylight saving time.`,
     });
   }
   faqs.push({

@@ -1330,7 +1330,8 @@ export function buildZone(zone: Zone, now: number = Date.now()): ZoneContent {
     { q: `What is ${zone.abbr}?`, a: answer },
     {
       q: `What is the current ${zone.abbr} time?`,
-      a: `${zone.abbr} is ${offsetText}. The live clock on this page shows the current ${zone.name} time, updated every second.`,
+      // A zone named "... Time" is not followed by another "time" ("the current Eastern Time time", corrected 2 Jan 2027).
+      a: `${zone.abbr} is ${offsetText}. The live clock on this page shows the current ${/ time$/i.test(zone.name) ? zone.name : `${zone.name} time`}, updated every second.`,
     },
   ];
   // The pair of names one clock switches between: how far apart they are comes from that clock's two offsets.
