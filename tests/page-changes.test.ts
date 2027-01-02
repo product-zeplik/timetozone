@@ -11,6 +11,7 @@ import {
   PAGE_SECTION_PATHS,
   pageRewrite,
   pageSection,
+  type PageSection,
 } from "@/content/page-changes";
 
 /**
@@ -119,6 +120,100 @@ const EXPECTED: Record<string, { heading: string; text: string }> = {
   },
 };
 
+/**
+ * The engine tasks of 2 Jan 2027 (1018, 1019, 1020, 1040, 1042, 964, 965), pinned in the month they ship: each is the
+ * task's text with every date, offset and clock time from the engine. The dated examples follow the calendar year of
+ * the page, as the France section does.
+ */
+const NOW27 = Date.UTC(2027, 0, 2, 12);
+const EXPECTED_2027: Record<string, PageSection> = {
+  "/gmt-to-cet": {
+    heading: "Does the sender mean GMT or UK time?",
+    text: "In winter it makes no difference: on 15 January 2027, 9:00 AM GMT and 9:00 AM in London are both 10:00 AM in Berlin. In summer they are an hour apart. On 15 July 2027, 9:00 AM GMT is 11:00 AM in Berlin, but 9:00 AM in London is British Summer Time, so it is 10:00 AM in Berlin. The UK and the EU change their clocks at the same moment, on the last Sundays of March and October, so London stays 1 hour behind Berlin all year. If a summer invitation from the UK says GMT, ask whether it means the time in London.",
+  },
+  "/est-to-ist/11am": {
+    heading: "What if a summer invitation says 11 AM EST?",
+    text: "Check whether the sender means New York clock time or literal EST. In July, 11:00 AM in New York is EDT (UTC−4), which is 8:30 PM IST. Read literally, 11:00 AM EST (UTC−5) is 9:30 PM IST, one hour later. Most people who write EST in summer mean the clock in New York, so ask if it matters. A weekly 11:00 AM New York call moves in India, because India does not change its clocks: it is at 9:30 PM IST until 13 March 2027, at 8:30 PM IST from 14 March to 6 November 2027, and at 9:30 PM IST again from 7 November 2027.",
+  },
+  "/zones/ct": {
+    heading: "Which places match Chicago only part of the year?",
+    text: "Winnipeg, Mexico City and Regina do not change their clocks, so each matches Chicago in one season only. At 12:00 noon in Chicago on 15 January 2027 it is 12:00 noon in Mexico City and Regina and 1:00 PM in Winnipeg. At 12:00 noon in Chicago on 15 July 2027 it is 11:00 AM in Mexico City and Regina and 12:00 noon in Winnipeg. Manitoba has kept UTC−5 all year since its last clock change on 8 March 2026.",
+    table: {
+      caption: "When it is 12:00 noon in Chicago",
+      head: ["Place", "15 January 2027", "15 July 2027"],
+      rows: [
+        ["Chicago", "12:00 noon", "12:00 noon"],
+        ["Mexico City", "12:00 noon", "11:00 AM"],
+        ["Regina", "12:00 noon", "11:00 AM"],
+        ["Winnipeg", "1:00 PM", "12:00 noon"],
+      ],
+    },
+  },
+  "/israel-time-to-ist": {
+    heading: "Which days do Israel and India both work?",
+    text: "Monday to Thursday. Most businesses in Israel work Sunday to Thursday, and India's work week is Monday to Friday, so Sunday is a working day only in Israel and Friday mostly only in India. Counting 9 AM to 5 PM on both sides, the four shared days give 18 hours a week while Israel is on UTC+2 (4 hours 30 minutes a day) and 22 hours a week while it is on UTC+3 (5 hours 30 minutes a day). Public holidays are not counted.",
+  },
+  "/zones/cst": {
+    heading: "When does CST start and end?",
+    text: 'In the United States, CST runs from the first Sunday of November to the second Sunday of March, and the clocks change at 2:00 AM. This winter: 1 November 2026 to 14 March 2027, 19 weeks. Next winter: 7 November 2027 to 12 March 2028, 18 weeks. The winter after: 5 November 2028 to 11 March 2029, 18 weeks. For the rest of the year the same cities are on CDT, so a summer time written as "CST" is one hour off if it is read literally.',
+    table: {
+      caption: "CST in the United States, the next three winters",
+      head: ["Winter", "CST starts", "CST ends", "Length"],
+      rows: [
+        ["This winter", "1 November 2026", "14 March 2027", "19 weeks"],
+        ["Next winter", "7 November 2027", "12 March 2028", "18 weeks"],
+        ["The winter after", "5 November 2028", "11 March 2029", "18 weeks"],
+      ],
+    },
+  },
+  "/time/australia/queensland": {
+    heading: "When it is 12:00 noon in Queensland, what time is it elsewhere?",
+    text: "On 15 January 2027: Sydney 1:00 PM, London 2:00 AM, New York 9:00 PM the day before, Los Angeles 6:00 PM the day before. On 15 July 2027: Sydney 12:00 noon, London 3:00 AM, New York 10:00 PM the day before, Los Angeles 7:00 PM the day before. Queensland's clock did not move between the two dates; the other four did.",
+    table: {
+      caption: "When it is 12:00 noon in Queensland",
+      head: ["City", "15 January 2027", "15 July 2027"],
+      rows: [
+        ["Queensland", "12:00 noon", "12:00 noon"],
+        ["Sydney", "1:00 PM", "12:00 noon"],
+        ["London", "2:00 AM", "3:00 AM"],
+        ["New York", "9:00 PM the day before", "10:00 PM the day before"],
+        ["Los Angeles", "6:00 PM the day before", "7:00 PM the day before"],
+      ],
+    },
+  },
+  "/zones/et": {
+    heading: "Is ET the same as EST?",
+    text: 'Only in winter. ET means whatever the clocks in New York show: EST (UTC−5) in winter and EDT (UTC−4) in summer. Example: 12:00 noon ET on 15 January 2027 is 17:00 UTC, but 12:00 noon ET on 15 July 2027 is 16:00 UTC. Someone who reads a July meeting at "12:00 EST" literally, as UTC−5, joins one hour late. Write ET unless you mean the winter offset.',
+  },
+};
+
+/** In July 2027 the two sections that count from today read the next periods. */
+const JULY_2027: Record<string, string> = {
+  "/zones/cst":
+    'In the United States, CST runs from the first Sunday of November to the second Sunday of March, and the clocks change at 2:00 AM. Next winter: 7 November 2027 to 12 March 2028, 18 weeks. The winter after: 5 November 2028 to 11 March 2029, 18 weeks. The winter after that: 4 November 2029 to 10 March 2030, 18 weeks. For the rest of the year the same cities are on CDT, so a summer time written as "CST" is one hour off if it is read literally.',
+  "/est-to-ist/11am":
+    "Check whether the sender means New York clock time or literal EST. In July, 11:00 AM in New York is EDT (UTC−4), which is 8:30 PM IST. Read literally, 11:00 AM EST (UTC−5) is 9:30 PM IST, one hour later. Most people who write EST in summer mean the clock in New York, so ask if it matters. A weekly 11:00 AM New York call moves in India, because India does not change its clocks: it is at 8:30 PM IST until 6 November 2027, at 9:30 PM IST from 7 November 2027 to 11 March 2028, and at 8:30 PM IST again from 12 March 2028.",
+};
+
+/** The sentence replacements (before -> after) of the same tasks, on the template's text of 2 Jan 2027. */
+const REWRITES_2027: [string, string, string][] = [
+  [
+    "/time/australia/queensland",
+    "Queensland does not observe daylight saving time. The clocks stay on UTC+10 all year, so conversions never shift.",
+    "Queensland does not observe daylight saving time. The clocks stay on UTC+10 all year. The gap to another place still changes when that place moves its own clocks.",
+  ],
+  [
+    "/time/australia/queensland",
+    "New York is 15 hours behind Queensland.",
+    "New York is 15 hours behind Queensland while the US is on standard time, and 14 hours behind while it is on daylight saving time.",
+  ],
+  [
+    "/zones/et",
+    "ET is UTC−5. The live clock on this page shows the current Eastern Time time, updated every second.",
+    "ET is UTC−5. The live clock on this page shows the current Eastern Time, updated every second.",
+  ],
+];
+
 const JUL = Date.UTC(2027, 6, 15, 12);
 
 /**
@@ -152,13 +247,23 @@ const SUMMER: Record<string, string | null> = {
 
 describe("engine page sections", () => {
   it("every section is pinned here, and every pinned section renders", () => {
-    expect(PAGE_SECTION_PATHS().sort()).toEqual(Object.keys(EXPECTED).sort());
+    expect(PAGE_SECTION_PATHS().sort()).toEqual([...Object.keys(EXPECTED), ...Object.keys(EXPECTED_2027)].sort());
     for (const [path, want] of Object.entries(EXPECTED)) expect(pageSection(path, NOW), path).toEqual(want);
+    for (const [path, want] of Object.entries(EXPECTED_2027)) expect(pageSection(path, NOW27), path).toEqual(want);
   });
 
-  it("no page carries a sentence replacement yet, and other text is left alone", () => {
-    expect(PAGE_REWRITE_PATHS()).toEqual([]);
-    expect(pageRewrite("/zones/et", "Some sentence.")).toBe("Some sentence.");
+  it("the 2 Jan 2027 sections that count from today follow the date", () => {
+    for (const [path, want] of Object.entries(JULY_2027)) expect(pageSection(path, JUL)?.text, path).toBe(want);
+  });
+
+  it("replaces only the sentences the engine named, on its page only", () => {
+    expect([...new Set(REWRITES_2027.map(([p]) => p))].sort()).toEqual(PAGE_REWRITE_PATHS().sort());
+    for (const [path, before, after] of REWRITES_2027) {
+      expect(pageRewrite(path, before, NOW27), path).toBe(after);
+      expect(pageRewrite("/time/australia/victoria", before, NOW27)).toBe(before);
+    }
+    // A sentence the template no longer says is left alone.
+    expect(pageRewrite("/zones/et", "Some other sentence.", NOW27)).toBe("Some other sentence.");
   });
 
   it("sits only on indexed, self-canonical pair and hour pages, or on a DST country, zone or place page", () => {

@@ -34,8 +34,10 @@ import {
   transitionWall,
   transitionsInYear,
   wallTime,
+  zonedToUtc,
   type Transition,
 } from "@/engine/tz";
+import { ZONE_BY_SLUG } from "@/data/zones";
 
 export interface PageSection {
   /** The question, rendered as the section's H2. */
@@ -190,6 +192,49 @@ function clockRange(a: { h: number; m: number }, b: { h: number; m: number }): s
 
 /** True when `a` and `b` keep one gap all through `year` (both change clocks on the same dates, or neither does). */
 const oneGap = (a: Side, b: Side, year: number) => diffPeriods(a, b, year).length === 1;
+
+/* ------------------------------------------- helpers for the 2 Jan 2027 tasks */
+
+const CHICAGO = "America/Chicago";
+const NEW_YORK = "America/New_York";
+const LONDON = "Europe/London";
+const BERLIN = "Europe/Berlin";
+const KOLKATA = "Asia/Kolkata";
+const BRISBANE = "Australia/Brisbane";
+
+/** `15 January 2027` */
+const longDate = (y: number, mo: number, d: number) => `${d} ${MONTHS[mo - 1]} ${y}`;
+
+/** `1:00 PM`, and `12:00 noon` where the task says it. */
+const noonClock = (h: number, m: number) => (h === 12 && m === 0 ? "12:00 noon" : fmtClock(h, m));
+
+/** The wall clock of `tz` at the instant that is `h:m` on `y-mo-d` in `fromTz`, with the day shift (-1, 0, +1). */
+function clockAt(fromTz: string, y: number, mo: number, d: number, h: number, m: number, tz: string) {
+  const at = zonedToUtc(fromTz, y, mo, d, h, m);
+  const w = wallTime(tz, at);
+  const day = Math.round((Date.UTC(w.year, w.month - 1, w.day) - Date.UTC(y, mo - 1, d)) / 86_400_000);
+  return { h: w.hour, m: w.minute, day, at };
+}
+
+/** The overlap in minutes of 9 AM to 5 PM at two fixed offsets (minutes east of UTC). */
+const workdayOverlap = (a: number, b: number) => Math.max(0, Math.min(1020 - a, 1020 - b) - Math.max(540 - a, 540 - b));
+
+/** `the first Sunday of November` from ruleDay's `the first Sunday in November`. */
+const ruleOf = (tz: string, at: number) => ruleDay(tz, at).replace(" in ", " of ");
+
+/** The first day on which a daily `h:m` clock time in `tz` falls after the change `t`, as a UTC calendar date. */
+function firstDayAfter(tz: string, t: Transition, h: number, m: number): { y: number; mo: number; d: number } {
+  const w = transitionWall(t);
+  const sameDay = zonedToUtc(tz, w.year, w.month, w.day, h, m) >= t.at;
+  const x = new Date(Date.UTC(w.year, w.month - 1, w.day + (sameDay ? 0 : 1)));
+  return { y: x.getUTCFullYear(), mo: x.getUTCMonth() + 1, d: x.getUTCDate() };
+}
+
+/** The calendar day before `x`. */
+function dayBefore(x: { y: number; mo: number; d: number }): { y: number; mo: number; d: number } {
+  const p = new Date(Date.UTC(x.y, x.mo - 1, x.d - 1));
+  return { y: p.getUTCFullYear(), mo: p.getUTCMonth() + 1, d: p.getUTCDate() };
+}
 
 /* ----------------------------------------------------------------- sections */
 
@@ -757,6 +802,224 @@ const SECTIONS: Record<string, Builder> = {
         `in autumn it is ${ex[3].text} on ${ex[3].date} and ${ex[4].text} on ${ex[4].date}.`,
     };
   },
+  // Engine task 1042: GMT or UK clock time on /gmt-to-cet ('gmt to cet', position 29).
+  "/gmt-to-cet": (now) => {
+    const year = wallTime(LONDON, now).year;
+    const lon = transitionsInYear(LONDON, year);
+    const ber = transitionsInYear(BERLIN, year);
+    // "The UK and the EU change their clocks at the same moment, on the last Sundays of March and October".
+    if (lon.length !== 2 || ber.length !== 2 || lon.some((t, i) => t.at !== ber[i].at)) return null;
+    const rules = lon.map((t) => ruleDay(LONDON, t.at));
+    if (rules[0] !== "the last Sunday in March" || rules[1] !== "the last Sunday in October") return null;
+    const gap = offsetMinutes(BERLIN, midWinter(year)) - offsetMinutes(LONDON, midWinter(year));
+    if (gap <= 0 || offsetMinutes(BERLIN, midSummer(year)) - offsetMinutes(LONDON, midSummer(year)) !== gap) return null;
+    // GMT never moves; London keeps it in winter only.
+    if (offsetMinutes(LONDON, midWinter(year)) !== 0 || abbrFor(LONDON, midSummer(year)) !== "BST") return null;
+    const berlinAt = (ms: number) => {
+      const w = wallTime(BERLIN, ms);
+      return { h: w.hour, m: w.minute };
+    };
+    const gmtJan = berlinAt(Date.UTC(year, 0, 15, 9));
+    const lonJan = clockAt(LONDON, year, 1, 15, 9, 0, BERLIN);
+    const gmtJul = berlinAt(Date.UTC(year, 6, 15, 9));
+    const lonJul = clockAt(LONDON, year, 7, 15, 9, 0, BERLIN);
+    if (gmtJan.h !== lonJan.h || gmtJan.m !== lonJan.m || (gmtJul.h - lonJul.h) * 60 + gmtJul.m - lonJul.m !== 60) return null;
+    return {
+      heading: "Does the sender mean GMT or UK time?",
+      text:
+        `In winter it makes no difference: on ${longDate(year, 1, 15)}, 9:00 AM GMT and 9:00 AM in London are both ${hm(gmtJan)} in Berlin. ` +
+        `In summer they are an hour apart. On ${longDate(year, 7, 15)}, 9:00 AM GMT is ${hm(gmtJul)} in Berlin, but 9:00 AM in London is British Summer Time, so it is ${hm(lonJul)} in Berlin. ` +
+        `The UK and the EU change their clocks at the same moment, on the last Sundays of March and October, so London stays ${fmtDuration(gap)} behind Berlin all year. ` +
+        `If a summer invitation from the UK says GMT, ask whether it means the time in London.`,
+    };
+  },
+  // Engine task 1040: the summer reading of '11 AM EST' on /est-to-ist/11am ('11am est', last seen at 9.7).
+  "/est-to-ist/11am": (now) => {
+    const year = wallTime(NEW_YORK, now).year;
+    const n = seasons(NEW_YORK, year);
+    if (!n.dst || !steady(KOLKATA, year)) return null;
+    const EST = abbrFor(NEW_YORK, midWinter(year));
+    const EDT = abbrFor(NEW_YORK, midSummer(year));
+    if (EST !== "EST" || abbrFor(KOLKATA, now) !== "IST") return null;
+    const ist = (ms: number) => {
+      const w = wallTime(KOLKATA, ms);
+      return fmtClock(w.hour, w.minute);
+    };
+    const july = clockAt(NEW_YORK, year, 7, 15, 11, 0, KOLKATA);
+    const literal = ist(Date.UTC(year, 6, 15, 11) - n.winter * 60_000);
+    // The weekly call: the next two clock changes in New York after today, and the IST time in each period.
+    const t1 = nextTransition(NEW_YORK, now);
+    const t2 = t1 ? nextTransition(NEW_YORK, t1.at) : null;
+    if (!t1 || !t2) return null;
+    const s1 = firstDayAfter(NEW_YORK, t1, 11, 0);
+    const s2 = firstDayAfter(NEW_YORK, t2, 11, 0);
+    const callOn = (x: { y: number; mo: number; d: number }) => ist(zonedToUtc(NEW_YORK, x.y, x.mo, x.d, 11, 0));
+    const e1 = dayBefore(s1);
+    const e2 = dayBefore(s2);
+    const a = callOn(e1);
+    const b = callOn(s1);
+    if (callOn(e2) !== b || callOn(s2) !== a || a === b) return null;
+    const span = `${s1.d} ${MONTHS[s1.mo - 1]}${s1.y === e2.y ? "" : ` ${s1.y}`} to ${longDate(e2.y, e2.mo, e2.d)}`;
+    return {
+      heading: "What if a summer invitation says 11 AM EST?",
+      text:
+        `Check whether the sender means New York clock time or literal EST. ` +
+        `In July, 11:00 AM in New York is ${EDT} (${fmtOffset(n.summer)}), which is ${hm(july)} IST. ` +
+        `Read literally, 11:00 AM EST (${fmtOffset(n.winter)}) is ${literal} IST, ${spelledHours(n.summer - n.winter)} later. ` +
+        `Most people who write EST in summer mean the clock in New York, so ask if it matters. ` +
+        `A weekly 11:00 AM New York call moves in India, because India does not change its clocks: ` +
+        `it is at ${a} IST until ${longDate(e1.y, e1.mo, e1.d)}, at ${b} IST from ${span}, and at ${a} IST again from ${longDate(s2.y, s2.mo, s2.d)}.`,
+    };
+  },
+  // Engine task 1020: the places that match Chicago only part of the year, on /zones/ct (Bing position 9).
+  "/zones/ct": (now) => {
+    const year = wallTime(CHICAGO, now).year;
+    if (!seasons(CHICAGO, year).dst) return null;
+    const places: [string, string][] = [
+      ["Mexico City", "America/Mexico_City"],
+      ["Regina", "America/Regina"],
+      ["Winnipeg", "America/Winnipeg"],
+    ];
+    // "Winnipeg, Mexico City and Regina do not change their clocks".
+    if (!places.every(([, tz]) => steady(tz, year))) return null;
+    const at = (mo: number, tz: string) => clockAt(CHICAGO, year, mo, 15, 12, 0, tz);
+    const rows = places.map(([name, tz]) => ({ name, jan: at(1, tz), jul: at(7, tz) }));
+    // "each matches Chicago in one season only".
+    const same = (c: { h: number; m: number; day: number }) => c.h === 12 && c.m === 0 && c.day === 0;
+    if (!rows.every((r) => same(r.jan) !== same(r.jul))) return null;
+    const [mx, rg, wp] = rows;
+    if (hm(mx.jan) !== hm(rg.jan) || hm(mx.jul) !== hm(rg.jul) || rows.some((r) => r.jan.day || r.jul.day)) return null;
+    // "Manitoba has kept <its offset> all year since its last clock change on <date>".
+    const last = previousTransition("America/Winnipeg", now);
+    if (!last) return null;
+    const lw = transitionWall(last);
+    const jan = longDate(year, 1, 15);
+    const jul = longDate(year, 7, 15);
+    return {
+      heading: "Which places match Chicago only part of the year?",
+      text:
+        `Winnipeg, Mexico City and Regina do not change their clocks, so each matches Chicago in one season only. ` +
+        `At 12:00 noon in Chicago on ${jan} it is ${noonClock(mx.jan.h, mx.jan.m)} in Mexico City and Regina and ${noonClock(wp.jan.h, wp.jan.m)} in Winnipeg. ` +
+        `At 12:00 noon in Chicago on ${jul} it is ${noonClock(mx.jul.h, mx.jul.m)} in Mexico City and Regina and ${noonClock(wp.jul.h, wp.jul.m)} in Winnipeg. ` +
+        `Manitoba has kept ${fmtOffset(offsetMinutes("America/Winnipeg", now))} all year since its last clock change on ${longDate(lw.year, lw.month, lw.day)}.`,
+      table: {
+        caption: "When it is 12:00 noon in Chicago",
+        head: ["Place", jan, jul],
+        rows: [["Chicago", "12:00 noon", "12:00 noon"], ...rows.map((r) => [r.name, noonClock(r.jan.h, r.jan.m), noonClock(r.jul.h, r.jul.m)])],
+      },
+    };
+  },
+  // Engine task 1019: the shared working days on /israel-time-to-ist (Bing position 9).
+  "/israel-time-to-ist": (now) => {
+    const il = side("israel-time");
+    const year = wallOf(il, now).year;
+    const i = seasons(il.tz, year);
+    if (!i.dst || !steady(KOLKATA, year)) return null;
+    const india = offsetMinutes(KOLKATA, now);
+    const w = workdayOverlap(i.winter, india);
+    const s = workdayOverlap(i.summer, india);
+    if (!w || !s) return null;
+    return {
+      heading: "Which days do Israel and India both work?",
+      text:
+        `Monday to Thursday. Most businesses in Israel work Sunday to Thursday, and India's work week is Monday to Friday, ` +
+        `so Sunday is a working day only in Israel and Friday mostly only in India. ` +
+        `Counting 9 AM to 5 PM on both sides, the four shared days give ${fmtDuration(4 * w)} a week while Israel is on ${fmtOffset(i.winter)} (${fmtDuration(w)} a day) ` +
+        `and ${fmtDuration(4 * s)} a week while it is on ${fmtOffset(i.summer)} (${fmtDuration(s)} a day). Public holidays are not counted.`,
+    };
+  },
+  // Engine task 1018: when CST applies, on /zones/cst (Bing position 9).
+  "/zones/cst": (now) => {
+    // US Central: CST from the autumn change to the spring change. The next three such winters that have not ended.
+    const y0 = wallTime(CHICAGO, now).year;
+    const winters: { start: Transition; end: Transition }[] = [];
+    for (let y = y0 - 1; y <= y0 + 3 && winters.length < 3; y++) {
+      const back = transitionsInYear(CHICAGO, y).find((t) => t.to < t.from);
+      const fwd = transitionsInYear(CHICAGO, y + 1).find((t) => t.to > t.from);
+      if (!back || !fwd) return null;
+      if (fwd.at > now) winters.push({ start: back, end: fwd });
+    }
+    if (winters.length < 3) return null;
+    const backRule = ruleOf(CHICAGO, winters[0].start.at);
+    const fwdRule = ruleOf(CHICAGO, winters[0].end.at);
+    const all = winters.flatMap((x) => [x.start, x.end]);
+    if (!winters.every((x) => ruleOf(CHICAGO, x.start.at) === backRule && ruleOf(CHICAGO, x.end.at) === fwdRule)) return null;
+    const hour = transitionWall(all[0]);
+    if (!all.every((t) => transitionWall(t).hour === hour.hour && transitionWall(t).minute === hour.minute)) return null;
+    const CST = abbrFor(CHICAGO, winters[0].start.at + 60_000);
+    const CDT = abbrFor(CHICAGO, winters[0].end.at + 60_000);
+    const shift = winters[0].start.from - winters[0].start.to;
+    const labels = winters[0].start.at <= now ? ["This winter", "Next winter", "The winter after"] : ["Next winter", "The winter after", "The winter after that"];
+    const rows = winters.map((x, k) => {
+      const a = transitionWall(x.start);
+      const b = transitionWall(x.end);
+      const days = (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86_400_000;
+      return { label: labels[k], start: longDate(a.year, a.month, a.day), end: longDate(b.year, b.month, b.day), weeks: days / 7 };
+    });
+    if (rows.some((r) => !Number.isInteger(r.weeks))) return null;
+    return {
+      heading: `When does ${CST} start and end?`,
+      text:
+        `In the United States, ${CST} runs from ${backRule} to ${fwdRule}, and the clocks change at ${fmtClock(hour.hour, hour.minute)}. ` +
+        rows.map((r) => `${r.label}: ${r.start} to ${r.end}, ${r.weeks} weeks.`).join(" ") +
+        ` For the rest of the year the same cities are on ${CDT}, so a summer time written as "${CST}" is ${spelledHours(shift)} off if it is read literally.`,
+      table: {
+        caption: `${CST} in the United States, the next three winters`,
+        head: ["Winter", `${CST} starts`, `${CST} ends`, "Length"],
+        rows: rows.map((r) => [r.label, r.start, r.end, `${r.weeks} weeks`]),
+      },
+    };
+  },
+  // Engine task 965: dated examples on /time/australia/queensland (Bing position 9).
+  "/time/australia/queensland": (now) => {
+    const year = wallTime(BRISBANE, now).year;
+    if (!steady(BRISBANE, year)) return null;
+    const cities: [string, string][] = [
+      ["Sydney", "Australia/Sydney"],
+      ["London", LONDON],
+      ["New York", NEW_YORK],
+      ["Los Angeles", "America/Los_Angeles"],
+    ];
+    const at = (mo: number, tz: string) => clockAt(BRISBANE, year, mo, 15, 12, 0, tz);
+    const rows = cities.map(([name, tz]) => ({ name, tz, jan: at(1, tz), jul: at(7, tz) }));
+    // "Queensland's clock did not move between the two dates; the other four did."
+    if (!rows.every((r) => offsetMinutes(r.tz, r.jan.at) !== offsetMinutes(r.tz, r.jul.at))) return null;
+    const cell = (c: { h: number; m: number; day: number }) =>
+      `${noonClock(c.h, c.m)}${c.day === -1 ? " the day before" : c.day === 1 ? " the day after" : ""}`;
+    const line = (k: "jan" | "jul") => rows.map((r) => `${r.name} ${cell(r[k])}`).join(", ");
+    const jan = longDate(year, 1, 15);
+    const jul = longDate(year, 7, 15);
+    return {
+      heading: "When it is 12:00 noon in Queensland, what time is it elsewhere?",
+      text: `On ${jan}: ${line("jan")}. On ${jul}: ${line("jul")}. Queensland's clock did not move between the two dates; the other four did.`,
+      table: {
+        caption: "When it is 12:00 noon in Queensland",
+        head: ["City", jan, jul],
+        rows: [["Queensland", "12:00 noon", "12:00 noon"], ...rows.map((r) => [r.name, cell(r.jan), cell(r.jul)])],
+      },
+    };
+  },
+  // Engine task 964: ET against EST, on /zones/et (Bing position 9).
+  "/zones/et": (now) => {
+    const year = wallTime(NEW_YORK, now).year;
+    const n = seasons(NEW_YORK, year);
+    if (!n.dst) return null;
+    const EST = abbrFor(NEW_YORK, midWinter(year));
+    const EDT = abbrFor(NEW_YORK, midSummer(year));
+    const utc = (mo: number) => {
+      const at = zonedToUtc(NEW_YORK, year, mo, 15, 12, 0);
+      const d = new Date(at);
+      return clock24(d.getUTCHours(), d.getUTCMinutes());
+    };
+    return {
+      heading: `Is ET the same as ${EST}?`,
+      text:
+        `Only in winter. ET means whatever the clocks in New York show: ${EST} (${fmtOffset(n.winter)}) in winter and ${EDT} (${fmtOffset(n.summer)}) in summer. ` +
+        `Example: 12:00 noon ET on ${longDate(year, 1, 15)} is ${utc(1)} UTC, but 12:00 noon ET on ${longDate(year, 7, 15)} is ${utc(7)} UTC. ` +
+        `Someone who reads a July meeting at "12:00 ${EST}" literally, as ${fmtOffset(n.winter)}, joins ${spelledHours(n.summer - n.winter)} late. ` +
+        `Write ET unless you mean the winter offset.`,
+    };
+  },
 };
 
 /** The section the engine asked for on `path` (`/uk-time-to-ist`, `/pst-to-ist/12pm`), or null. */
@@ -780,7 +1043,32 @@ export const PAGE_SECTION_PATHS = (): string[] => Object.keys(SECTIONS);
  * both sides from the engine, so a replacement applies only while the template still says exactly `from`, and the
  * new sentence states only what the tz database supports; it returns [] when it no longer does.
  */
-const REWRITES: Record<string, (now: number) => PageRewrite[]> = {};
+const REWRITES: Record<string, (now: number) => PageRewrite[]> = {
+  // Engine task 965 (changes 1 and 2): Queensland keeps one offset, but the places it is compared with do not.
+  "/time/australia/queensland": (now) => {
+    const year = wallTime(BRISBANE, now).year;
+    if (!steady(BRISBANE, year)) return [];
+    const q = offsetMinutes(BRISBANE, now);
+    const ny = seasons(NEW_YORK, year);
+    if (!ny.dst) return [];
+    return [
+      {
+        from: `The clocks stay on ${fmtOffset(q)} all year, so conversions never shift.`,
+        to: `The clocks stay on ${fmtOffset(q)} all year. The gap to another place still changes when that place moves its own clocks.`,
+      },
+      {
+        from: `New York is ${fmtDuration(q - offsetMinutes(NEW_YORK, now))} behind Queensland.`,
+        to: `New York is ${fmtDuration(q - ny.winter)} behind Queensland while the US is on standard time, and ${fmtDuration(q - ny.summer)} behind while it is on daylight saving time.`,
+      },
+    ];
+  },
+  // Engine task 964 (change 2): "the current Eastern Time time".
+  "/zones/et": () => {
+    const name = ZONE_BY_SLUG.get("et")?.name;
+    if (!name || !name.endsWith(" Time")) return [];
+    return [{ from: `shows the current ${name} time, updated every second.`, to: `shows the current ${name}, updated every second.` }];
+  },
+};
 
 /** `text` with the replacements the engine asked for on `path`; `text` itself on every other page. */
 export function pageRewrite(path: string, text: string, now: number = Date.now()): string {
