@@ -1,6 +1,6 @@
 import { HubLink } from "@zeplik/seo-kit/server";
 import { hubDaily, hubKit } from "@/seo/hub";
-import { DST_GUIDE_ANCHOR, DST_GUIDE_PATH, DST_GUIDE_ZONES, pageSection } from "@/content/page-changes";
+import { DST_GUIDE_ANCHOR, DST_GUIDE_PATH, DST_GUIDE_ZONES, pageRewrite, pageSection } from "@/content/page-changes";
 
 /**
  * Engine page changes (src/content/page-changes.ts): the one section the content hub asked for on a single page.
@@ -13,8 +13,44 @@ export function PageSectionBlock({ path }: { path: string }) {
     <section data-page-change="section">
       <h2>{s.heading}</h2>
       <p>{s.text}</p>
+      {s.table ? (
+        <div className="tablewrap">
+          <table className="tbl">
+            <caption>{s.table.caption}</caption>
+            <thead>
+              <tr>
+                {s.table.head.map((h, i) => (
+                  <th key={i} scope="col">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {s.table.rows.map((r, i) => (
+                <tr key={i}>
+                  {r.map((cell, j) =>
+                    j === 0 ? (
+                      <th key={j} scope="row">
+                        {cell}
+                      </th>
+                    ) : (
+                      <td key={j}>{cell}</td>
+                    )
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </section>
   );
+}
+
+/** FAQ items with the sentence replacements the engine asked for on `path` (the same items feed the FAQ JSON-LD). */
+export function rewriteFaqs<T extends { q: string; a: string }>(path: string, items: T[]): T[] {
+  return items.map((f) => ({ ...f, a: pageRewrite(path, f.a) }));
 }
 
 /**

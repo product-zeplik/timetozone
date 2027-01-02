@@ -9,6 +9,8 @@ import { graph, ld } from "@/seo/meta";
 import type { PlaceContent } from "@/content/place";
 import { DstSection, FactsTable, ZonesTable } from "./PlaceView";
 import { LocalityBlocks } from "./LocalityBlocks";
+import { PageSectionBlock, rewriteFaqs } from "./PageChanges";
+import { pageRewrite } from "@/content/page-changes";
 import type { Locality } from "@/content/locality";
 
 /**
@@ -16,6 +18,7 @@ import type { Locality } from "@/content/locality";
  * PlaceView.tsx so a change to this template dates only the place family (scripts/content-dates.mjs, GR-36).
  */
 export function PlaceView({ c, locality }: { c: PlaceContent; locality?: Locality | null }) {
+  const faqs = rewriteFaqs(c.path, c.faqs);
   return (
     <>
       <Crumbs items={c.crumbs} />
@@ -78,11 +81,14 @@ export function PlaceView({ c, locality }: { c: PlaceContent; locality?: Localit
         offsetFallback={c.zoneFacts.find((f) => f.label === "UTC offset")?.value ?? "the same offset"}
         dstHref={c.dstHref}
         lead={c.dstLead}
+        rewrite={(text) => pageRewrite(c.path, text)}
       />
+
+      <PageSectionBlock path={c.path} />
 
       <Ad slot="place-2" />
 
-      <Faq items={c.faqs} heading={`${c.names.name} time FAQ`} id="faq" />
+      <Faq items={faqs} heading={`${c.names.name} time FAQ`} id="faq" />
 
       {c.children.map((g) => (
         <section key={g.heading}>
@@ -104,7 +110,7 @@ export function PlaceView({ c, locality }: { c: PlaceContent; locality?: Localit
             lng: c.lng,
             kind: c.jsonLdKind,
           }),
-          ld.faqPage(c.faqs),
+          ld.faqPage(faqs),
           ld.webPage(c.title, c.path, c.description, contentDate("place", { path: c.path })),
         ])}
       />

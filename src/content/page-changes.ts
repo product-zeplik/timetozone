@@ -42,6 +42,14 @@ export interface PageSection {
   heading: string;
   /** The answer, one paragraph; it opens with the direct answer. */
   text: string;
+  /** An optional table after the paragraph, when the task asks for one: column heads, then rows of cells. */
+  table?: { caption: string; head: string[]; rows: string[][] };
+}
+
+/** One sentence the engine asked to replace on one page: `from` is the template's text today, `to` the task's. */
+export interface PageRewrite {
+  from: string;
+  to: string;
 }
 
 /* ------------------------------------------------------------------ helpers */
@@ -764,6 +772,33 @@ export function pageSection(path: string, now: number = Date.now()): PageSection
 
 /** Paths that carry a section (tests). */
 export const PAGE_SECTION_PATHS = (): string[] => Object.keys(SECTIONS);
+
+/* ----------------------------------------------------------------- rewrites */
+
+/**
+ * Sentence replacements the engine asked for on one page (a page_change "before -> after"). Each builder computes
+ * both sides from the engine, so a replacement applies only while the template still says exactly `from`, and the
+ * new sentence states only what the tz database supports; it returns [] when it no longer does.
+ */
+const REWRITES: Record<string, (now: number) => PageRewrite[]> = {};
+
+/** `text` with the replacements the engine asked for on `path`; `text` itself on every other page. */
+export function pageRewrite(path: string, text: string, now: number = Date.now()): string {
+  const build = REWRITES[path];
+  if (!build) return text;
+  let list: PageRewrite[];
+  try {
+    list = build(now);
+  } catch {
+    return text;
+  }
+  let out = text;
+  for (const r of list) if (r.from && out.includes(r.from)) out = out.split(r.from).join(r.to);
+  return out;
+}
+
+/** Paths that carry a rewrite (tests). */
+export const PAGE_REWRITE_PATHS = (): string[] => Object.keys(REWRITES);
 
 /* -------------------------------------------------------------------- links */
 

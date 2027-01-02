@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { ZONE_BY_SLUG } from "@/data/zones";
-import { dstCountries, isHourPair, isIndexedPair } from "@/seo/gate";
 import { consolidatedLead } from "@/seo/consolidation";
-import { DST_GUIDE_ANCHOR, DST_GUIDE_PATH, DST_GUIDE_ZONES, PAGE_SECTION_PATHS, pageSection } from "@/content/page-changes";
+import { dstCountries, isHourPair, isIndexedPair, staticPlacePaths } from "@/seo/gate";
+import {
+  DST_GUIDE_ANCHOR,
+  DST_GUIDE_PATH,
+  DST_GUIDE_ZONES,
+  PAGE_REWRITE_PATHS,
+  PAGE_SECTION_PATHS,
+  pageRewrite,
+  pageSection,
+} from "@/content/page-changes";
 
 /**
  * Engine page changes (src/content/page-changes.ts): one section per page, exactly as the engine's repo task worded
@@ -148,11 +156,26 @@ describe("engine page sections", () => {
     for (const [path, want] of Object.entries(EXPECTED)) expect(pageSection(path, NOW), path).toEqual(want);
   });
 
-  it("sits only on indexed, self-canonical pair and hour pages, or on a DST country page", () => {
+  it("no page carries a sentence replacement yet, and other text is left alone", () => {
+    expect(PAGE_REWRITE_PATHS()).toEqual([]);
+    expect(pageRewrite("/zones/et", "Some sentence.")).toBe("Some sentence.");
+  });
+
+  it("sits only on indexed, self-canonical pair and hour pages, or on a DST country, zone or place page", () => {
     for (const path of PAGE_SECTION_PATHS()) {
       if (path.startsWith("/daylight-saving-time/")) {
         expect(dstCountries(), path).toContain(path.slice("/daylight-saving-time/".length));
         expect(readFileSync("src/app/daylight-saving-time/[country]/page.tsx", "utf8")).toMatch(/<PageSectionBlock path=\{c\.path\} \/>/);
+        continue;
+      }
+      if (path.startsWith("/zones/")) {
+        expect(ZONE_BY_SLUG.has(path.slice("/zones/".length)), path).toBe(true);
+        expect(readFileSync("src/components/PlaceView.tsx", "utf8")).toMatch(/<PageSectionBlock path=\{c\.path\} \/>/);
+        continue;
+      }
+      if (path.startsWith("/time/")) {
+        expect(staticPlacePaths(), path).toContain(path);
+        expect(readFileSync("src/components/PlaceClockView.tsx", "utf8")).toMatch(/<PageSectionBlock path=\{c\.path\} \/>/);
         continue;
       }
       const [slug, hour] = path.slice(1).split("/");

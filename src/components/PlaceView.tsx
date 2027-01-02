@@ -7,7 +7,7 @@ import { contentDate, contentDateLabel } from "@/seo/content-dates";
 import { Answer, Crumbs, Faq, JsonLd, LinkList, Updated } from "./Blocks";
 import { graph, ld } from "@/seo/meta";
 import type { MultiZoneContent, ZoneContent } from "@/content/place";
-import { DstGuideSentence } from "./PageChanges";
+import { DstGuideSentence, PageSectionBlock, rewriteFaqs } from "./PageChanges";
 
 export function ZonesTable({
   rows,
@@ -109,6 +109,7 @@ export function DstSection({
   offsetFallback,
   dstHref,
   lead,
+  rewrite,
 }: {
   years: { year: number; changes: { dateText: string; text: string; direction: string }[] }[];
   name: string;
@@ -117,7 +118,10 @@ export function DstSection({
   dstHref?: string | null;
   /** Says which part of a multi-zone place changes its clocks when the main zone does not. */
   lead?: string | null;
+  /** The page's sentence replacements (src/content/page-changes.ts), applied to the no-change sentence. */
+  rewrite?: (text: string) => string;
 }) {
+  const steady = `${name} does not observe daylight saving time. The clocks stay on ${offsetFallback} all year, so conversions never shift.`;
   const changes = years.map((y) => (
     <div key={y.year}>
       <h3>{y.year}</h3>
@@ -139,10 +143,7 @@ export function DstSection({
           {changes}
         </>
       ) : !observes || !years.length ? (
-        <p>
-          {name} does not observe daylight saving time. The clocks stay on {offsetFallback} all year, so conversions
-          never shift.
-        </p>
+        <p>{rewrite ? rewrite(steady) : steady}</p>
       ) : (
         changes
       )}
@@ -229,6 +230,7 @@ export function ZoneView({
   whereExtra?: React.ReactNode;
   conversionsExtra?: React.ReactNode;
 }) {
+  const faqs = rewriteFaqs(c.path, c.faqs);
   return (
     <>
       <Crumbs items={c.crumbs} />
@@ -272,6 +274,8 @@ export function ZoneView({
         </p>
       </section>
 
+      <PageSectionBlock path={c.path} />
+
       {c.conversions.length ? (
         <section>
           <h2>Convert {c.zone.abbr} to other time zones</h2>
@@ -295,14 +299,14 @@ export function ZoneView({
         </section>
       ) : null}
 
-      <Faq items={c.faqs} heading={`${c.zone.abbr} FAQ`} id="faq" />
+      <Faq items={faqs} heading={`${c.zone.abbr} FAQ`} id="faq" />
 
       <Updated date={contentDateLabel("zone", { path: c.path })} />
 
       <JsonLd
         data={graph([
           ld.breadcrumbs(c.crumbs),
-          ld.faqPage(c.faqs),
+          ld.faqPage(faqs),
           ld.webPage(c.title, c.path, c.description, contentDate("zone", { path: c.path })),
         ])}
       />
